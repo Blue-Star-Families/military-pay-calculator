@@ -229,6 +229,16 @@
         </select>
       </div>
       <div>
+        <label for="kids">Children under 17</label>
+        <input type="number" id="kids" value="0" min="0" max="20" step="1">
+        <div class="hint">Child Tax Credit: $2,200 less federal tax a year per child, as claimed on your W-4 in myPay. Count children under 17 on Dec 31.</div>
+      </div>
+      <div>
+        <label for="otherDeps">Other dependents</label>
+        <input type="number" id="otherDeps" value="0" min="0" max="20" step="1">
+        <div class="hint">Older children or relatives you support, as claimed on your W-4: $500 less federal tax a year each.</div>
+      </div>
+      <div>
         <label for="tsp">TSP — Traditional (% of basic pay)</label>
         <input type="number" id="tsp" value="5" min="0" max="100" step="1">
         <div class="hint">Pre-tax: lowers your taxable income.</div>
@@ -375,7 +385,7 @@
     <div class="diff" id="diffBox"></div>
     <p class="sr-only" id="srStatus" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="disclaimer">
-      <strong>Estimate only.</strong> Models 2026 base pay (incl. Executive Schedule caps), BAS, federal tax, FICA (with the Additional Medicare Tax), and state income tax using real 2026 brackets &amp; standard deductions, and combat-zone exclusion (enlisted &amp; warrant officers fully excluded; commissioned officers capped at max enlisted pay + IDP). BAH auto-fills from official 2026 DoD (DTMO) rates by duty station, grade, and dependents — override anytime. Overseas, OHA replaces BAH and is entered manually, because it reimburses your actual rent up to a ceiling and cannot be derived from grade and location. State tax credits, itemized deductions, and local taxes outside Maryland are not modeled. Drill and annual-training pay for non-mobilized Guard and Reserve members is not modeled, and some states tax Guard pay differently from active-duty pay. Verify with your finance office / MyPay before making financial decisions.
+      <strong>Estimate only.</strong> Models 2026 base pay (incl. Executive Schedule caps), BAS, federal tax (including the Child Tax Credit and credit for other dependents), FICA (with the Additional Medicare Tax), and state income tax using real 2026 brackets &amp; standard deductions, and combat-zone exclusion (enlisted &amp; warrant officers fully excluded; commissioned officers capped at max enlisted pay + IDP). BAH auto-fills from official 2026 DoD (DTMO) rates by duty station, grade, and dependents — override anytime. Overseas, OHA replaces BAH and is entered manually, because it reimburses your actual rent up to a ceiling and cannot be derived from grade and location. State tax credits and state dependent exemptions, itemized deductions, and local taxes outside Maryland are not modeled. Drill and annual-training pay for non-mobilized Guard and Reserve members is not modeled, and some states tax Guard pay differently from active-duty pay. Verify with your finance office / MyPay before making financial decisions.
     </div>
   </div>
 
@@ -613,6 +623,27 @@ const BRACKETS = {
   mfj:[[0,.10],[24800,.12],[100800,.22],[211400,.24],[403550,.32],[512450,.35],[768700,.37]],
   hoh:[[0,.10],[17700,.12],[67450,.22],[105700,.24],[201750,.32],[256200,.35],[640600,.37]]
 };
+/* Dependent credits, as claimed on the W-4. 2026 Form W-4, Step 3: "Multiply
+   the number of qualifying children under age 17 by $2,200" (3a) and "the
+   number of other dependents by $500" (3b). $2,200 is the 2026 maximum child
+   tax credit, Rev. Proc. 2025-32 section 4.05(1); it is inflation-indexed, so
+   it is part of the yearly update. Payroll subtracts the Step 3 amount from
+   the year's tentative withholding and stops at zero (Pub. 15-T), so the
+   credit can bring withholding to $0 but never below it; the refundable part
+   ($1,700 per child in 2026) only arrives with the tax return.
+   Found by a tester (O-5, head of household, two children) whose estimate
+   read high by exactly $367/mo = 2 x $2,200 / 12.
+   The credit shrinks by $50 per $1,000 (or part) of income over $200,000, or
+   $400,000 filing jointly (IRC 24(b)); the W-4 sends members above that line
+   to the IRS estimator, which applies the same reduction. */
+const CTC_PER_CHILD = 2200, ODC_PER_DEP = 500;
+const DEP_CREDIT_PHASEOUT = {single:200000, hoh:200000, mfj:400000};
+function dependentCredit(kids, others, annualIncome, filing){
+  const full = kids*CTC_PER_CHILD + others*ODC_PER_DEP;
+  const start = DEP_CREDIT_PHASEOUT[filing] != null ? DEP_CREDIT_PHASEOUT[filing] : DEP_CREDIT_PHASEOUT.single;
+  const over = Math.max(0, annualIncome - start);
+  return Math.max(0, full - Math.ceil(over/1000)*50);
+}
 const SS_RATE=.062, SS_WAGE_BASE=184500, MEDI_RATE=.0145;
 
 const STATES = {
@@ -1516,7 +1547,9 @@ function calcScenario(bah, stateCode, stateExempt, scn){
      FEDERAL TAXES line on the LES, so it is invisible unless you know it is
      there. It does not affect FICA, which is on gross wages regardless. */
   const addlFed = num("addlFed",0);
-  const fedTax = fedTaxOnAnnual(memberAnnual, filing)/12 + addlFed;
+  const kids = Math.round(num("kids",0,20)), otherDeps = Math.round(num("otherDeps",0,20));
+  const depCredit = dependentCredit(kids, otherDeps, memberAnnual, filing);
+  const fedTax = Math.max(0, fedTaxOnAnnual(memberAnnual, filing) - depCredit)/12 + addlFed;
 
   // FICA — applies even in a combat zone; incl. Additional Medicare Tax
   const ficaWageMonthly = base + spTaxable;
@@ -1545,7 +1578,7 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   const effRate = gross>0 ? (totalTax/gross) : 0;
   const keepPct = gross>0 ? (takeHome/gross) : 0;
 
-  return {base,bah,bas,spList,gross,fedTax,ss,medi,stateTax,tspAmt,tspTrad,tspRoth,sgli,other,
+  return {base,bah,bas,spList,gross,fedTax,depCredit,ss,medi,stateTax,tspAmt,tspTrad,tspRoth,sgli,other,
     takeHome,totalTax,effRate,keepPct,stateCode,combat};
 }
 
@@ -1569,7 +1602,7 @@ function renderScenario(r,label,cls){
       '<div class="line"><span>BAS (subsistence)</span><span class="v">'+money(r.bas)+'</span></div>'+
       sp+
       '<div class="line gross"><span>Gross monthly pay</span><span class="v">'+money(r.gross)+'</span></div>'+
-      '<div class="line neg"><span>Federal income tax'+(r.combat?" (combat-excluded)":"")+'</span><span class="v">−'+money(r.fedTax)+'</span></div>'+
+      '<div class="line neg"><span>Federal income tax'+(r.combat?" (combat-excluded)":"")+(r.depCredit>0&&!r.combat?" (after child/dependent credit)":"")+'</span><span class="v">−'+money(r.fedTax)+'</span></div>'+
       '<div class="line neg"><span>Social Security (6.2%)</span><span class="v">−'+money(r.ss)+'</span></div>'+
       '<div class="line neg"><span>Medicare (1.45%)</span><span class="v">−'+money(r.medi)+'</span></div>'+
       '<div class="line neg"><span>State tax — '+stName+'</span><span class="v">−'+money(r.stateTax)+'</span></div>'+
@@ -1704,7 +1737,7 @@ $("shareBtn").addEventListener("click",()=>{
   }
 });
 
-$("sources").innerHTML='<strong>Data sources (2026):</strong> Basic pay — DFAS / FY2026 NDAA (3.8% raise, eff. 1 Jan 2026). BAS — DFAS ($476.95 enlisted / $328.48 officer). Federal brackets &amp; standard deduction — IRS Rev. Proc. 2025-32 (via Tax Foundation). FICA — Social Security wage base $184,500; Additional Medicare Tax 0.9% over $200,000. BAH — official 2026 DoD DTMO rate tables (all locations, all pay grades). State income tax — 2026 brackets &amp; standard deductions (Tax Foundation). Verify your state\'s exact military-pay rules.';
+$("sources").innerHTML='<strong>Data sources (2026):</strong> Basic pay — DFAS / FY2026 NDAA (3.8% raise, eff. 1 Jan 2026). BAS — DFAS ($476.95 enlisted / $328.48 officer). Federal brackets &amp; standard deduction — IRS Rev. Proc. 2025-32 (via Tax Foundation). Child Tax Credit $2,200 per child under 17 — Rev. Proc. 2025-32 and 2026 Form W-4, Step 3. FICA — Social Security wage base $184,500; Additional Medicare Tax 0.9% over $200,000. BAH — official 2026 DoD DTMO rate tables (all locations, all pay grades). State income tax — 2026 brackets &amp; standard deductions (Tax Foundation). Verify your state\'s exact military-pay rules.';
 
 function syncFeedbackDefaults(){
   const gradeEl=$("feedbackGrade");
@@ -1868,6 +1901,7 @@ function feedbackContext(){
   const grade=$("grade").value;
   const yrs=YOS_LABELS[num("yos",0,YOS_LABELS.length-1)]||$("yos").value;
   const deps=$("deps").value==="yes"?"with dependents":"no dependents";
+  const kids=Math.round(num("kids",0,20));
   const st=$("stateA").value;
   const stName=(STATES[st]&&STATES[st].name)?STATES[st].name:st;
   let place=$("labelA").value.trim();
@@ -1880,7 +1914,7 @@ function feedbackContext(){
   const res=$("results");
   const card=(res&&typeof res.querySelector==="function")?res.querySelector(".res-card .line.total .v"):null;
   const take=card?card.textContent:"";
-  return [grade,yrs+" yrs",deps,(place||"no station set"),
+  return [grade,yrs+" yrs",deps,(kids>0?kids+" under 17":null),(place||"no station set"),
           "BAH "+money(bah),stName+" residence",
           take?("tool showed "+take+"/mo"):null].filter(Boolean).join(" · ");
 }

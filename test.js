@@ -139,7 +139,7 @@ function baseline() {
   set('grade','E-5'); set('yos','4'); set('filing','single');
   set('tsp','5'); set('tspRoth','0');        // traditional / roth are separate now
   set('sgli','26'); set('other','0'); set('deps','yes');   // $500k at the 2025 VA rate
-  set('addlFed','0');
+  set('addlFed','0'); set('kids','0'); set('otherDeps','0');
   chk('combat', false);
   SPECIALS.forEach(s => {
     chk('sp_' + s[0], false); set('spamt_' + s[0], '0');
@@ -434,6 +434,58 @@ G('Extra federal withholding (W-4 Step 4c)');
   eq('negative extra withholding clamps to 0', calcScenario(1800,'TX',false).fedTax, none.fedTax, 0.01);
   baseline(); set('addlFed','abc');
   eq('junk extra withholding clamps to 0', calcScenario(1800,'TX',false).fedTax, none.fedTax, 0.01);
+  baseline();
+})();
+
+G('Child Tax Credit and other dependents (W-4 Step 3)');
+(() => {
+  // Literals, not CTC_PER_CHILD: 2026 Form W-4 Step 3(a) "$2,200" per child
+  // under 17 (Rev. Proc. 2025-32 s.4.05) and Step 3(b) "$500" per other dependent.
+  // Reported by a tester (O-5, head of household, Florida, two children under
+  // 17): the estimate read high by exactly $367/mo.
+  baseline(); set('grade','O-5'); set('yos','10'); set('filing','hoh');
+  const none = calcScenario(2500, 'FL', false);
+  set('kids','2');
+  const two = calcScenario(2500, 'FL', false);
+  eq('two children lower federal tax by $4,400/12', none.fedTax - two.fedTax, 4400/12, 0.01);
+  eq('that is the $367/mo the tester found', Math.round(none.fedTax - two.fedTax), 367, 0);
+  eq('and raise take-home by the same', two.takeHome - none.takeHome, 4400/12, 0.01);
+  eq('gross is unchanged', two.gross, none.gross, 0.01);
+  eq('Social Security is unchanged', two.ss, none.ss, 0.01);
+  eq('Medicare is unchanged', two.medi, none.medi, 0.01);
+  set('kids','0'); set('otherDeps','1');
+  eq('one other dependent lowers it by $500/12', none.fedTax - calcScenario(2500,'FL',false).fedTax, 500/12, 0.01);
+
+  // Withholding stops at zero: the refundable part comes with the tax return.
+  baseline(); set('grade','E-1'); set('yos','0'); set('kids','10');
+  eq('credit cannot push withholding below $0', calcScenario(1500,'TX',false).fedTax, 0, 0.001);
+  set('addlFed','50');
+  eq('extra W-4 withholding still applies on top', calcScenario(1500,'TX',false).fedTax, 50, 0.001);
+
+  // Combat zone: pay already excluded, nothing for the credit to reduce.
+  baseline(); set('kids','2'); chk('combat', true);
+  eq('enlisted in a combat zone: still $0', calcScenario(1800,'TX',false).fedTax, 0, 0.001);
+
+  // Phase-out: $50 per $1,000 or part over $200,000 single, $400,000 joint.
+  baseline(); set('grade','O-10'); set('yos','20'); set('tsp','5');
+  const hiNone = calcScenario(3000, 'TX', false);
+  set('kids','2');
+  const hiTwo = calcScenario(3000, 'TX', false);
+  const income = hiTwo.base*12*0.95;
+  ok('O-10 single is over the $200,000 line', income > 200000);
+  const cut = Math.ceil((income-200000)/1000)*50;
+  eq('single O-10: credit reduced by the phase-out', hiNone.fedTax - hiTwo.fedTax, (4400-cut)/12, 0.01);
+  set('filing','mfj');
+  const jNone = (set('kids','0'), calcScenario(3000,'TX',false));
+  set('kids','2');
+  eq('same pay filing jointly: full credit', jNone.fedTax - calcScenario(3000,'TX',false).fedTax, 4400/12, 0.01);
+
+  // Junk input clamps like every other field; fractions round to whole people.
+  baseline();
+  const base0 = calcScenario(1800,'TX',false).fedTax;
+  set('kids','-3'); eq('negative children clamp to 0', calcScenario(1800,'TX',false).fedTax, base0, 0.001);
+  set('kids','abc'); eq('junk children clamp to 0', calcScenario(1800,'TX',false).fedTax, base0, 0.001);
+  set('kids','0'); set('filing','single');
   baseline();
 })();
 

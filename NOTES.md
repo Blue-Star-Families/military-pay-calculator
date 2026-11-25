@@ -50,7 +50,7 @@ Both `index.html` and `bah-data.js` must be deployed together or BAH auto-fill b
    The script prints a round-trip check; `round-trip errors` and `phantom lookups` must both be 0 before committing.
 2. **Basic pay:** replace the `PAY` object with the new year's monthly table.
 3. **BAS:** update `BAS_ENL` / `BAS_OFF`.
-4. **Federal:** update `BRACKETS`, `STD_DED`, and `SS_WAGE_BASE`.
+4. **Federal:** update `BRACKETS`, `STD_DED`, `SS_WAGE_BASE`, and `CTC_PER_CHILD` (Rev. Proc. "Child Tax Credit" section; check it against the new Form W-4, Step 3(a)).
 5. **Pay caps:** update the two **annual** figures `ES_LEVEL_II` and `ES_LEVEL_V` from the new OPM Salary Table EX. `PAY_CAP` derives from them — do not edit it directly.
 6. **State tax:** **not a spot-check.** Re-read every one of the 20 military-pay-taxing jurisdictions against its own revenue department (each entry's comment names the source used last time). In October 2026, 9 of 20 were wrong — five of them because a 2025 or 2026 bill changed the rate, which a spot-check would not catch. Watch for the date trap: states publish next year's estimated-tax forms in September, so a form dated in the current year may carry next year's figures.
 7. Update the year labels in the header, badge, and disclaimer text. The badge year is what `check-year.js` reads, so change it last, once everything else is done.
