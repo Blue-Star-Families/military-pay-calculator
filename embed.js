@@ -687,30 +687,47 @@ const STATES = {
   "WY":{name:"Wyoming",none:true}
 };
 
-function stateTaxAnnual(code, annualTaxable, filing, fedAnnual){
+/* deps: dependents claimed (children under 17 + other dependents), default 0.
+   Head of household stays fi=0 (every [single, joint] pair and every ded /
+   adjust function indexes fi), and a state differs for HoH only through its
+   own optional keys, falling back to the single figures:
+     sdHoh, persExemptHoh, b.hoh, creditHoh, creditPhase.thresholdHoh,
+     sdPhase.startHoh / rateHoh.
+   Per-dependent keys, each a number or fn(agi, fi, hoh) giving the amount for
+   ONE dependent: depExempt (added to the deduction), depCredit (off the tax,
+   nonrefundable). ded / adjust also receive ctx = {hoh, deps}. */
+function stateTaxAnnual(code, annualTaxable, filing, fedAnnual, deps){
   const s=STATES[code]; if(!s || s.none) return 0;
   if(!(annualTaxable>0)) return 0;
   const fi=(filing==="mfj")?1:0;
-  let sd=(s.sd?s.sd[fi]:0);
+  const hoh=(filing==="hoh");
+  const nDep=Math.max(0, Math.floor(Number(deps)||0));
+  const ctx={hoh, deps:nDep};
+  const per=(v)=> typeof v==="function" ? Math.max(0, v(annualTaxable, fi, hoh)||0) : (Number(v)||0);
+  let sd=(hoh && s.sdHoh!=null) ? s.sdHoh : (s.sd?s.sd[fi]:0);
   /* Sliding-scale standard deduction (Wisconsin): the maximum shrinks by a
      fixed share of income above a threshold and bottoms out at zero.
      annualTaxable is the member's own taxable pay, standing in for the state's
      measure of income — exact for a single-income household. */
   if(s.sdPhase){
-    sd=Math.max(0, sd - s.sdPhase.rate[fi]*Math.max(0, annualTaxable - s.sdPhase.start[fi]));
+    const ph=s.sdPhase;
+    const rate=(hoh && ph.rateHoh!=null) ? ph.rateHoh : ph.rate[fi];
+    const start=(hoh && ph.startHoh!=null) ? ph.startHoh : ph.start[fi];
+    sd=Math.max(0, sd - rate*Math.max(0, annualTaxable - start));
   }
   // Personal exemptions taken on the same line as the deduction (Wisconsin).
-  if(s.persExempt) sd += s.persExempt[fi];
+  if(s.persExempt) sd += (hoh && s.persExemptHoh!=null) ? s.persExemptHoh : s.persExempt[fi];
+  if(s.depExempt && nDep) sd += nDep*per(s.depExempt);
   const fedDed=(s.fedDeduct)?Math.max(0, fedAnnual||0):0;   // e.g., Alabama: deduct federal income tax paid
   /* `ded` / `adjust`: per-state rules too irregular for a key — income-banded
      exemptions (CT, OH), capped deductions (OR), add-backs, cliffs, credits
      expressed as a share of tax, minimum taxes. annualTaxable is the stand-in
      for the state's AGI, as everywhere else in this function. */
-  const extraDed=(typeof s.ded==="function")?Math.max(0, s.ded(annualTaxable, fi, fedAnnual||0)):0;
+  const extraDed=(typeof s.ded==="function")?Math.max(0, s.ded(annualTaxable, fi, fedAnnual||0, ctx)):0;
   const inc=Math.max(0, annualTaxable - sd - fedDed - extraDed);
   let tax=0;
   if(s.b){
-    const br=s.b[(filing==="mfj")?"mfj":"single"];
+    const br=(hoh && s.b.hoh) ? s.b.hoh : s.b[fi?"mfj":"single"];
     for(let i=0;i<br.length;i++){
       const lo=br[i][0], rate=br[i][1];
       const hi=(i+1<br.length)?br[i+1][0]:Infinity;
@@ -723,19 +740,23 @@ function stateTaxAnnual(code, annualTaxable, filing, fedAnnual){
      benefit is phased out, until all taxable income is taxed at the rate of the
      bracket it reaches. annualTaxable stands in for NYAGI. */
   if(s.recapture && s.b && annualTaxable>s.recapture.start){
-    const br=s.b[(filing==="mfj")?"mfj":"single"];
+    const br=(hoh && s.b.hoh) ? s.b.hoh : s.b[fi?"mfj":"single"];
     let top=br[0][1];
     for(let i=0;i<br.length;i++){ if(inc>br[i][0]) top=br[i][1]; else break; }
     const share=Math.min(1,(annualTaxable-s.recapture.start)/s.recapture.span);
     tax += Math.max(0, inc*top - tax)*share;
   }
-  if(typeof s.adjust==="function") tax=Math.max(0, s.adjust(tax, annualTaxable, fi, inc));
+  if(typeof s.adjust==="function") tax=Math.max(0, s.adjust(tax, annualTaxable, fi, inc, ctx));
   if(s.local) tax += inc*s.local;
   if(s.credit){                                            // taxpayer credit (e.g., Utah, Oregon), optional phaseout
-    let cr=s.credit[fi];
-    if(s.creditPhase) cr=Math.max(0, cr - s.creditPhase.rate*Math.max(0, annualTaxable - s.creditPhase.threshold[fi]));
+    let cr=(hoh && s.creditHoh!=null) ? s.creditHoh : s.credit[fi];
+    if(s.creditPhase){
+      const th=(hoh && s.creditPhase.thresholdHoh!=null) ? s.creditPhase.thresholdHoh : s.creditPhase.threshold[fi];
+      cr=Math.max(0, cr - s.creditPhase.rate*Math.max(0, annualTaxable - th));
+    }
     tax=Math.max(0, tax-cr);
   }
+  if(s.depCredit && nDep) tax=Math.max(0, tax - nDep*per(s.depCredit));
   return tax;
 }
 
@@ -1115,8 +1136,8 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   if(!st.none){
     /* A capped exclusion (Louisiana): the box removes up to exemptCap of pay,
        not all of it. Everywhere else the box exempts the pay entirely. */
-    if(!stateExempt) stateTax = stateTaxAnnual(stateCode, memberAnnual, filing, fedLiability)/12;
-    else if(st.exemptCap) stateTax = stateTaxAnnual(stateCode, Math.max(0, memberAnnual-st.exemptCap), filing, fedLiability)/12;
+    if(!stateExempt) stateTax = stateTaxAnnual(stateCode, memberAnnual, filing, fedLiability, kids+otherDeps)/12;
+    else if(st.exemptCap) stateTax = stateTaxAnnual(stateCode, Math.max(0, memberAnnual-st.exemptCap), filing, fedLiability, kids+otherDeps)/12;
   }
 
   const sgli=num("sgli",0);

@@ -545,6 +545,25 @@ ok('zero income -> zero state tax',
 });
 baseline(); ok('exempt checkbox overrides to $0', calcScenario(2500,'CA',true).stateTax === 0);
 
+G('State engine: dependents and head of household keys');
+(() => {
+  // A made-up state exercising every optional key, so the mechanics are
+  // tested apart from any one state's figures.
+  A.STATES.ZZ = { name:'Test', sd:[1000,2000], sdHoh:1500, persExempt:[100,200], persExemptHoh:150,
+    depExempt:500, depCredit:(agi,fi,hoh)=> hoh ? 30 : 20,
+    b:{ single:[[0,.10]], mfj:[[0,.05]], hoh:[[0,.08]] } };
+  const t = (inc, f, d) => A.stateTaxAnnual('ZZ', inc, f, 0, d);
+  eq('single, no dependents', t(10000,'single'), (10000-1100)*0.10, 0.001);
+  eq('head of household uses its own deduction, exemption and brackets', t(10000,'hoh'), (10000-1650)*0.08, 0.001);
+  eq('two dependents: exemption each, credit each', t(10000,'single',2), (10000-1100-1000)*0.10 - 40, 0.001);
+  eq('per-dependent credit can depend on filing status', t(10000,'hoh',1), (10000-1650-500)*0.08 - 30, 0.001);
+  eq('credits never push state tax below zero', t(1200,'single',5), 0, 0.001);
+  eq('junk dependent count reads as none', t(10000,'single','abc'), t(10000,'single'), 0.001);
+  // A state with no HoH keys treats HoH as single, as before.
+  eq('no HoH keys: HoH equals single (VA)', A.stateTaxAnnual('VA',60000,'hoh',0), A.stateTaxAnnual('VA',60000,'single',0), 0.001);
+  delete A.STATES.ZZ;
+})();
+
 G('State tax: hand-computed golden values');
 // Verified by hand against each state's published 2026 brackets and standard
 // deduction, then cross-checked against the state's official published rates.
