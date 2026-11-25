@@ -592,6 +592,42 @@ G('State engine: dependents and head of household keys');
   delete A.STATES.ZZ;
 })();
 
+G('State dependants and head of household: golden values (literals from each source)');
+(() => {
+  const T = (c, inc, f, d) => A.stateTaxAnnual(c, inc, f, 0, d);
+  // KS 79-32,121: exemption 9,160 single / 18,320 joint, +2,320 each dependant
+  // and +2,320 for head of household; HoH deduction 6,180 (79-32,119).
+  eq('KS single $60,000', T('KS',60000,'single'), 23000*.052 + (60000-3605-9160-23000)*.0558, 0.01);
+  eq('KS joint $90,000, 2 dependants', T('KS',90000,'mfj',2), 46000*.052 + (90000-8240-18320-4640-46000)*.0558, 0.01);
+  eq('KS head of household $60,000, 1 dependant', T('KS',60000,'hoh',1), 23000*.052 + (60000-6180-11480-2320-23000)*.0558, 0.01);
+  // MD 2026 MW507: $3,200 per exemption, single cut to 1,600 over $100,000.
+  // single $60,000: taxable 60,000 - 3,350 - 3,200 = 53,450; state 2/3/4% on
+  // the first 3,000 then 4.75%, plus the 3.2% local rate on the same base.
+  eq('MD single $60,000 takes a $3,200 exemption', T('MD',60000,'single'),
+     20+30+40 + (53450-3000)*.0475 + 53450*.032, 0.01);
+  eq('MD exemption: single $110,000 is worth 1,600',
+     T('MD',110000,'single') - T('MD',110000,'single',1), 1600*0.05 + 1600*0.032, 0.01);
+  eq('MD exemption: head of household $110,000 keeps 3,200 per exemption',
+     T('MD',110000,'hoh') - T('MD',110000,'hoh',1), 3200*0.0475 + 3200*0.032, 0.01);
+  // GA HB 463: $5,000 per dependant at 4.99%.
+  eq('GA: each dependant is $5,000 at 4.99%', T('GA',60000,'single') - T('GA',60000,'single',1), 5000*.0499, 0.01);
+  // DE: $110 credit per dependant.
+  eq('DE: $110 per dependant', T('DE',60000,'single') - T('DE',60000,'single',2), 220, 0.01);
+  // AL: dependant exemption 1,000 / 500 / 300 by AGI, at 5%.
+  eq('AL dependant at $45,000 AGI', T('AL',45000,'single') - T('AL',45000,'single',1), 1000*.05, 0.01);
+  eq('AL dependant at $75,000 AGI', T('AL',75000,'single') - T('AL',75000,'single',1), 500*.05, 0.01);
+  eq('AL dependant at $120,000 AGI', T('AL',120000,'single') - T('AL',120000,'single',1), 300*.05, 0.01);
+  eq('AL head of family at $30,000: chart 3,985 + exemption 3,000',
+     T('AL',30000,'hoh'), 500*.02 + 2500*.04 + (30000-3985-3000-3000)*.05, 0.01);
+  // HI head of household: Schedule III, deduction 12,000, exemption 1,144.
+  eq('HI head of household $60,000 (Schedule III: 1,289 + 6.8% over 36,000)',
+     T('HI',60000,'hoh'), 1289 + (60000-12000-1144-36000)*.068, 1);
+  // DC, LA, MA head-of-household deductions / exemption.
+  eq('DC head of household deduction 24,150', T('DC',60000,'hoh'), T('DC',60000-24150+16100,'single'), 0.01);
+  eq('LA head of household deduction 25,676', T('LA',60000,'hoh'), (60000-25676)*.03, 0.01);
+  eq('MA head of household exemption 6,800, +1,000 a dependant', T('MA',60000,'hoh',1), (60000-6800-1000)*.05, 0.01);
+})();
+
 G('State tax: hand-computed golden values');
 // Verified by hand against each state's published 2026 brackets and standard
 // deduction, then cross-checked against the state's official published rates.
@@ -684,9 +720,9 @@ G('State tax: hand-computed golden values');
      our marginal form lands on KDOR's figure, so anyone tempted to also
      subtract 175 will see the test fail. */
   eq('KS joint at $46,000 matches KDOR both ways (5.58% minus $175)',
-     A.stateTaxAnnual('KS',46000+8240,'mfj',0), 46000*0.0558-175, 1);
+     A.stateTaxAnnual('KS',46000+8240+18320,'mfj',0), 46000*0.0558-175, 1);  // + the 18,320 joint exemption
   eq('KS joint at $46,000 equals the lower band exactly',
-     A.stateTaxAnnual('KS',46000+8240,'mfj',0), 46000*0.052, 1);
+     A.stateTaxAnnual('KS',46000+8240+18320,'mfj',0), 46000*0.052, 1);
   ok('KS deduction is the enacted 2025/26 figure, not the unenacted HB 2629',
      A.STATES.KS.sd[0] === 3605 && A.STATES.KS.sd[1] === 8240);
 

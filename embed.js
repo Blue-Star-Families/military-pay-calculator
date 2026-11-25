@@ -219,12 +219,21 @@ const STATES = {
      (a)(8); booklet line 13). Not indexed; HB389 (2025), which would have
      raised the deduction, died. Dependants ($1,000 / $500 / $300 by AGI) are
      not asked. Federal income tax paid is deductible, uncapped (40-18-15(c)). */
+  /* AL dependants and head of family, Nov 2026 (2025 Form 40 booklet, the
+     latest; neither is indexed): dependant exemption by AGI — "0 - 50,000
+     1,000 / 50,001 - 100,000 500 / Over 100,000 300" (40-18-19). Head of
+     family: deduction chart "$0 - $25,999 $5,200", down $135 per $500 to
+     "$35,500 and above $2,500"; exemption "If you check box 4, enter $3,000";
+     tax table shared with single. */
   "AL":{name:"Alabama",fedDeduct:true,sd:[0,0],
-    ded:(agi,fi)=>{
+    ded:(agi,fi,fed,ctx)=>{
       const steps=Math.max(0, Math.floor((agi-25500)/500));
-      const chart = fi ? Math.max(5000, 8500-175*steps) : Math.max(2500, 3000-25*steps);
-      return chart + (fi?3000:1500);
+      const hoh=ctx&&ctx.hoh;
+      const chart = fi ? Math.max(5000, 8500-175*steps)
+                  : hoh ? Math.max(2500, 5200-135*steps) : Math.max(2500, 3000-25*steps);
+      return chart + ((fi||hoh)?3000:1500);
     },
+    depExempt:(agi)=> agi<=50000 ? 1000 : agi<=100000 ? 500 : 300,
     b:{single:[[0,.02],[500,.04],[3000,.05]],mfj:[[0,.02],[1000,.04],[6000,.05]]}},
   "AK":{name:"Alaska",none:true},
   /* Exempt-by-default states, verified Nov 2026: all twelve FULLY exempt a
@@ -318,7 +327,10 @@ const STATES = {
      Without it every Delaware resident was over-taxed $110 a year, $220 joint.
      Dependants add $110 each but the app does not ask for a count.
      The existing non-refundable `credit` key is exactly this — no engine change. */
-  "DE":{name:"Delaware",sd:[3250,6500],credit:[110,220],b:{
+  /* DE dependants: "multiply by $110" per dependent on the federal return
+     (2025 PIT-RES instructions, line 27a; 30 Del. C. 1110, not indexed).
+     Head of household: deduction "$3,250" as single; one schedule for all. */
+  "DE":{name:"Delaware",sd:[3250,6500],credit:[110,220],depCredit:110,b:{
     single:[[0,0],[2000,.022],[5000,.039],[10000,.048],[20000,.052],[25000,.0555],[60000,.066]],
     mfj:[[0,0],[2000,.022],[5000,.039],[10000,.048],[20000,.052],[25000,.0555],[60000,.066]]}},
   /* DC brackets verified Oct 2026 against OTR "DC Individual and Fiduciary
@@ -339,7 +351,7 @@ const STATES = {
      15,000 / 30,000. But OTR's own 2026 D-40ES (Rev. 03/2026) prints 16,100 /
      32,200, and OTR has published no 2026 figure since. Change it when OTR
      does. Difference: ~$6 a month at $60,000. */
-  "DC":{name:"Dist. of Columbia",sd:[16100,32200],b:{
+  "DC":{name:"Dist. of Columbia",sd:[16100,32200],sdHoh:24150,b:{
     single:[[0,.04],[10000,.06],[40000,.065],[60000,.085],[250000,.0925],[500000,.0975],[1000000,.1075]],
     mfj:[[0,.04],[10000,.06],[40000,.065],[60000,.085],[250000,.0925],[500000,.0975],[1000000,.1075]]}},
   "FL":{name:"Florida",none:true},
@@ -350,7 +362,10 @@ const STATES = {
      Changes. Georgia carries a large military population (Fort Moore, Fort
      Stewart, Hunter AAF, Robins AFB, Kings Bay, Moody AFB, Dobbins), so this
      was not a rounding error for a handful of people. */
-  "GA":{name:"Georgia",flat:.0499,sd:[15000,30000]},
+  /* GA dependants 2026: "$5,000.00 for each dependent" (HB 463, signed 11 May
+     2026; DOR 2026 Employer's Guide: "raised from $4,000 to $5,000").
+     Head of household: "$15,000 for Single, Head of Household". */
+  "GA":{name:"Georgia",flat:.0499,sd:[15000,30000],depExempt:5000},
   /* HI 2026: Act 46 (SLH 2024) steps the standard deduction up every two years.
      We held 4,400 / 8,800, which the Hawaii DOTAX FAQ lists verbatim as the
      *2025* amounts; 2026 is 8,000 / 16,000 — close to double. That under-
@@ -358,8 +373,7 @@ const STATES = {
      Harbor-Hickam, Schofield, Kaneohe Bay and Wheeler.
      Source: tax.hawaii.gov/faq, "What is the standard deduction amount for
      Hawaii?", page updated 27 Aug 2026.
-     HoH is $12,000 in 2026 but stateTaxAnnual collapses HoH into single, so a
-     Hawaii head of household still gets 8,000. Recorded in NOTES.
+     HoH is $12,000 in 2026 (sdHoh, below).
      Brackets CONFIRMED Nov 2026 against HRS 235-51(a),(c), the table for
      "taxable year beginning after December 31, 2024", which covers 2025-2026
      (the 2026 bill SB 3125 applies only after 2026); statute's printed base
@@ -368,7 +382,12 @@ const STATES = {
      MISSING until now: the personal exemption, $1,144 per exemption
      (HRS 235-54(a)), ~$6 a month for an E-5. Dependants add $1,144 each but
      the app does not ask for a count. */
-  "HI":{name:"Hawaii",sd:[8000,16000],persExempt:[1144,2288],b:{
+  /* HI dependants: "multiply that number by $1,144" per exemption, dependants
+     included (HRS 235-54). Head of household 2026: deduction "$12,000 in the
+     case of a head of household" (HRS 235-2.4, years after 2025) and its own
+     schedule — N-11 Schedule III, which HRS 235-51(b) keeps through 2026. */
+  "HI":{name:"Hawaii",sd:[8000,16000],sdHoh:12000,persExempt:[1144,2288],depExempt:1144,b:{
+    hoh:[[0,.014],[14400,.032],[21600,.055],[28800,.064],[36000,.068],[54000,.072],[72000,.076],[187500,.079],[262500,.0825],[337500,.09],[412500,.10],[487500,.11]],
     single:[[0,.014],[9600,.032],[14400,.055],[19200,.064],[24000,.068],[36000,.072],[48000,.076],[125000,.079],[175000,.0825],[225000,.09],[275000,.10],[325000,.11]],
     mfj:[[0,.014],[19200,.032],[28800,.055],[38400,.064],[48000,.068],[72000,.072],[96000,.076],[250000,.079],[350000,.0825],[450000,.09],[550000,.10],[650000,.11]]}},
   /* ID verified Nov 2026: 5.3% (Idaho Code 63-3024 as amended 2025 ch. 13;
@@ -397,7 +416,14 @@ const STATES = {
      HB 2629 (2026 session) would raise the deduction to 3,805 / 8,640, but I
      found no evidence it was enacted and the 2026 estimated-tax form still
      prints the 2025 figures. Left alone deliberately; recheck in January. */
-  "KS":{name:"Kansas",sd:[3605,8240],b:{single:[[0,.052],[23000,.0558]],mfj:[[0,.052],[46000,.0558]]}},
+  /* KS personal exemption, Nov 2026 — MISSING until now, ~$40/mo single:
+     K.S.A. 79-32,121, "For tax year 2025, and all tax years thereafter":
+     "$18,320" joint, "$9,160" single or head of household, plus "$2,320 for
+     each dependent". Head of household: "an additional exemption of $2,320"
+     (KDOR 2025 booklet) and deduction "head of household ... $6,180"
+     (79-32,119). Brackets are single's. */
+  "KS":{name:"Kansas",sd:[3605,8240],sdHoh:6180,persExempt:[9160,18320],persExemptHoh:9160+2320,depExempt:2320,
+    b:{single:[[0,.052],[23000,.0558]],mfj:[[0,.052],[46000,.0558]]}},
   "KY":{name:"Kentucky",exemptDefault:true,flat:.035,sd:[3360,3360]},  // one deduction per joint return
   /* LA: flat 3% verified Oct 2026 (LDR; R.S. 47:32(A) "three percent on net
      income"). Deduction, Nov 2026: 12,838 / 25,676 — LDR RIB 26-019 (28 Sep
@@ -408,7 +434,7 @@ const STATES = {
      days of active duty is excluded UP TO $50,000 (R.S. 47:293(9)(e); RIB
      22-015). WAS: no way to claim it. The exempt box now applies that capped
      exclusion (exemptCap) instead of exempting everything. */
-  "LA":{name:"Louisiana",flat:.03,sd:[12838,25676],exemptCap:50000},
+  "LA":{name:"Louisiana",flat:.03,sd:[12838,25676],sdHoh:25676,exemptCap:50000},  // RIB 26-019: "Married Filing Jointly/Head of Household ... $25,676"; dependant exemption repealed (Act 11)
   /* ME verified Nov 2026. Deduction read directly from 36 MRSA 5124-C(1-C):
      2026 is 15,700 single, x2 joint (federal conformity starts 2027).
      WAS: 8,350 / 16,700 — under half — and NO personal exemption.
@@ -425,15 +451,34 @@ const STATES = {
     sdPhase:{start:[102250,204550],rate:[15700/75000,31400/150000]},b:{
     single:[[0,.058],[27400,.0675],[64850,.0715]],
     mfj:[[0,.058],[54850,.0675],[129750,.0715]]}},
-  "MD":{name:"Maryland",sd:[3350,6700],local:.032,b:{
+  /* MD personal exemptions, Nov 2026 — MISSING until now (~$21/mo single).
+     "Generally the value of your exemption will be $3,200" per exemption,
+     dependants included, reduced by federal AGI (2026 MW507 table): single
+     over 100,000 1,600, over 125,000 800, over 150,000 0; joint and head of
+     household over 150,000 1,600, over 175,000 800, over 200,000 0.
+     Head of household takes the joint deduction ("head of household ... your
+     standard deduction amount is $6,700", 2025 booklet) and the joint rate
+     schedule. 2026 deduction: the withholding guide prints "$3,400" for
+     single only; the return figures are unpublished, so 3,350 / 6,700 stay. */
+  "MD":{name:"Maryland",sd:[3350,6700],sdHoh:6700,local:.032,
+    ded:(agi,fi,fed,ctx)=>{
+      const j=fi||(ctx&&ctx.hoh);
+      const v = j ? (agi<=150000?3200:agi<=175000?1600:agi<=200000?800:0)
+                  : (agi<=100000?3200:agi<=125000?1600:agi<=150000?800:0);
+      return v*((fi?2:1)+((ctx&&ctx.deps)||0));
+    },b:{
     single:[[0,.02],[1000,.03],[2000,.04],[3000,.0475],[100000,.05],[125000,.0525],[150000,.055],[250000,.0575],[500000,.0625],[1000000,.065]],
-    mfj:[[0,.02],[1000,.03],[2000,.04],[3000,.0475],[150000,.05],[175000,.0525],[225000,.055],[300000,.0575],[600000,.0625],[1200000,.065]]}},
+    mfj:[[0,.02],[1000,.03],[2000,.04],[3000,.0475],[150000,.05],[175000,.0525],[225000,.055],[300000,.0575],[600000,.0625],[1200000,.065]],
+    hoh:[[0,.02],[1000,.03],[2000,.04],[3000,.0475],[150000,.05],[175000,.0525],[225000,.055],[300000,.0575],[600000,.0625],[1200000,.065]]}},
   /* MA verified Oct 2026: flat 5.00% (DOR "Tax Rates"; Circular M withholding
      at 5.0% effective 1 Jan 2026). sd is the personal exemption, 4,400 /
-     8,800 — Massachusetts has no standard deduction. HoH is 6,800 but
-     collapses to single here. The 4% surtax starts at $1,107,750, far above
+     8,800 — Massachusetts has no standard deduction. The 4% surtax starts at $1,107,750, far above
      any basic pay. A ballot initiative would cut the rate from 2029; not law. */
-  "MA":{name:"Massachusetts",flat:.05,sd:[4400,8800]},
+  // MA: "An exemption of one thousand dollars for each individual who
+  // qualifies for exemption as a dependent" (c.62 s.3(B)(b)(3)); head of
+  // household exemption $6,800 (s.3(B)(b)(1A), at its statutory cap).
+  // Child and Family Tax Credit ($440, refundable) is not modelled.
+  "MA":{name:"Massachusetts",flat:.05,sd:[4400,8800],sdHoh:6800,depExempt:1000},
   "MI":{name:"Michigan",exemptDefault:true,flat:.0425,sd:[5900,11800]},
   "MN":{name:"Minnesota",exemptDefault:true,sd:[15300,30600],b:{
     single:[[0,.0535],[33310,.068],[109430,.0785],[203150,.0985]],
