@@ -263,7 +263,13 @@ const STATES = {
      a CA domiciliary PCS'd outside CA is a nonresident and the pay is not
      CA-source (FTB Pub 1032). Credit phase-out starts above $252,203 AGI
      (2025 figure) — far above any basic pay, so not modelled. */
-  "CA":{name:"California",cond:true,sd:[5900,11800],credit:[158,316],b:{
+  /* CA dependants and head of household 2026 (FTB Tax News, 2026 indexing):
+     "Dependent exemption credit $475 $491"; head of household takes the joint
+     deduction ("joint, surviving spouse, or head of household ... $11,800"),
+     the single exemption credit ($158) and Schedule Z. The exemption credits'
+     phase-out starts far above basic pay (2025: $252,203 single). */
+  "CA":{name:"California",cond:true,sd:[5900,11800],sdHoh:11800,credit:[158,316],depCredit:491,b:{
+    hoh:[[0,.01],[22927,.02],[54316,.04],[70018,.06],[86654,.08],[102356,.093],[522385,.103],[626864,.113],[1000000,.123],[1044771,.133]],
     single:[[0,.01],[11456,.02],[27157,.04],[42861,.06],[59498,.08],[75197,.093],[384109,.103],[460927,.113],[768213,.123],[1000000,.133]],
     mfj:[[0,.01],[22912,.02],[54314,.04],[85722,.06],[118996,.08],[150394,.093],[768218,.103],[921854,.113],[1000000,.123],[1536426,.133]]}},
   /* CO verified Oct 2026: flat 4.40% (Legislative Council Staff; the 2024 bill
@@ -493,7 +499,11 @@ const STATES = {
      Caution for the next person: MSDOR's own Individual Income Tax FAQ page
      still prints 4.4%, which is the 2025 rate. The General Information page is
      the current one. A state can contradict itself. */
-  "MS":{name:"Mississippi",sd:[8300,16600],b:{
+  /* MS dependants: "Each dependent, other than yourself or spouse ... $1,500"
+     (2025 instructions; statutory). Head of family: exemption $8,000 plus
+     $1,500 for each dependant ("which totals $9,500"), deduction "'H' STDED =
+     3,400" (2026 payroll flowchart). One schedule for all. */
+  "MS":{name:"Mississippi",sd:[8300,16600],sdHoh:3400+8000,depExempt:1500,b:{
     single:[[0,0],[10000,.04]],mfj:[[0,0],[10000,.04]]}},
   "MO":{name:"Missouri",exemptDefault:true,sd:[16100,32200],b:{
     single:[[0,0],[1348,.02],[2696,.025],[4044,.03],[5392,.035],[6740,.04],[8088,.045],[9436,.047]],
@@ -528,7 +538,13 @@ const STATES = {
      Deduction 8,850 / 17,700 is consistent with Nebraska's indexing ladder
      (8,600 in 2025, 9,100 in 2027) and with secondary sources, but has not been
      read off an NDOR 2026 page. */
-  "NE":{name:"Nebraska",sd:[8850,17700],b:{single:[[0,.0246],[4130,.0351],[24760,.0455]],mfj:[[0,.0246],[8250,.0351],[49530,.0455]]}},
+  /* NE personal exemption credit — MISSING until now: "$176 times the number
+     on line 4" (exemptions, dependants included; 2026 Form 1040N, DRAFT as of
+     8/17/2026 — final 2025 was $171). Head of household: "$12,950 if head of
+     household" and its own 2026 schedule ("7,700 39,620 $189.42 + 3.51%"). */
+  "NE":{name:"Nebraska",sd:[8850,17700],sdHoh:12950,credit:[176,352],depCredit:176,
+    b:{single:[[0,.0246],[4130,.0351],[24760,.0455]],mfj:[[0,.0246],[8250,.0351],[49530,.0455]],
+       hoh:[[0,.0246],[7700,.0351],[39620,.0455]]}},
   "NV":{name:"Nevada",none:true},
   "NH":{name:"New Hampshire",none:true},
   /* NJ verified Oct 2026 (NJ Division of Taxation rate schedules, unchanged
@@ -545,9 +561,14 @@ const STATES = {
      sd is the $1,000 personal exemption (plus $1,000 for a spouse filing
      jointly). The $6,000 veteran exemption is for those honorably discharged,
      not serving members, so it correctly does not apply. */
-  "NJ":{name:"New Jersey",sd:[1000,2000],b:{
+  /* NJ dependants: "a $1,500 exemption for each child who qualifies" (other
+     dependants the same; 2025 NJ-1040 instructions, statutory). Head of
+     household: own $1,000 exemption, joint rates ("Table B Head of
+     household"). */
+  "NJ":{name:"New Jersey",sd:[1000,2000],depExempt:1500,b:{
     single:[[0,.014],[20000,.0175],[35000,.035],[40000,.05525],[75000,.0637],[500000,.0897],[1000000,.1075]],
-    mfj:[[0,.014],[20000,.0175],[50000,.0245],[70000,.035],[80000,.05525],[150000,.0637],[500000,.0897],[1000000,.1075]]}},
+    mfj:[[0,.014],[20000,.0175],[50000,.0245],[70000,.035],[80000,.05525],[150000,.0637],[500000,.0897],[1000000,.1075]],
+    hoh:[[0,.014],[20000,.0175],[50000,.0245],[70000,.035],[80000,.05525],[150000,.0637],[500000,.0897],[1000000,.1075]]}},
   "NM":{name:"New Mexico",exemptDefault:true,sd:[16100,32200],b:{
     single:[[0,.015],[5500,.032],[16500,.043],[33500,.047],[66500,.049],[210000,.059]],
     mfj:[[0,.015],[8000,.032],[25000,.043],[50000,.047],[100000,.049],[315000,.059]]}},
@@ -570,7 +591,18 @@ const STATES = {
   /* NC verified Oct 2026: flat 3.99% for 2026 (S.L. 2023-134; was 4.25% in
      2025), deduction 12,750 / 25,500 (G.S. 105-153.5). HoH is 19,125 by statute
      but collapses to single here — see NOTES. 2027 is projected at 3.49%. */
-  "NC":{name:"North Carolina",flat:.0399,sd:[12750,25500]},
+  /* NC child deduction (G.S. 105-153.5(a1); DOR "North Carolina Child
+     Deduction"), per child the federal child tax credit is claimed for:
+     $3,000, then $500 less per step — single steps of $10,000 over $20,000,
+     joint $20,000 over $40,000, head of household $15,000 over $30,000.
+     Head of household deduction $19,125 (D-401). */
+  "NC":{name:"North Carolina",flat:.0399,sd:[12750,25500],sdHoh:19125,
+    ded:(agi,fi,fed,ctx)=>{
+      if(!ctx||!ctx.kids) return 0;
+      const [start,step]= fi ? [40000,20000] : ctx.hoh ? [30000,15000] : [20000,10000];
+      const per=Math.max(0, 3000 - 500*Math.ceil(Math.max(0, agi-start)/step));
+      return per*ctx.kids;
+    }},
   "ND":{name:"North Dakota",exemptDefault:true,sd:[16100,32200],b:{
     single:[[0,0],[49575,.0195],[250400,.025]],mfj:[[0,0],[82800,.0195],[304850,.025]]}},
   /* OH verified Nov 2026 against ORC 5747.02(A)(3)(c) (HB 96, eff. 30 Sep
@@ -638,7 +670,10 @@ const STATES = {
      The deduction and exemptions phase out between $261,000 and $290,800 of
      modified AGI — above any basic pay, so not modelled. A high-income surtax
      starts in 2027 on top of 5.99%; irrelevant to 2026 and to military pay. */
-  "RI":{name:"Rhode Island",sd:[11200,22400],persExempt:[5250,10500],b:{
+  /* RI 2026 (ADV 2025-22): "personal and dependency exemption amounts ...
+     $5,100 $5,250"; head of household deduction "$16,350 $16,800". Both phase
+     out only above $261,000. One schedule for all. */
+  "RI":{name:"Rhode Island",sd:[11200,22400],sdHoh:16800,persExempt:[5250,10500],depExempt:5250,b:{
     single:[[0,.0375],[82050,.0475],[186450,.0599]],
     mfj:[[0,.0375],[82050,.0475],[186450,.0599]]}},
   /* SC 2026: Act 110, signed March 30, 2026, replaced the three-bracket table
@@ -652,11 +687,15 @@ const STATES = {
      reproduces the official arithmetic exactly, with no special case.
 
      Brackets do not vary by filing status in SC; only the deduction does.
-     NOT modelled: the head-of-household deduction ($22,500) — stateTaxAnnual
-     collapses HoH into single everywhere, so an SC head of household is given
-     $15,000 and over-taxed slightly. Also not modelled: the deduction phase-out
-     at higher incomes. Both are recorded in NOTES. */
-  "SC":{name:"South Carolina",sd:[15000,30000],b:{
+     The SCIAD (SCDOR IL 26-20) shrinks with AGI — $15,000 single "reduced by
+     fraction (AGI - 40,000)/55,000" to $0 at $95,000; joint $30,000 over
+     80,000/110,000; head of household $22,500 over 60,000/82,500 — the
+     sdPhase key (WAS: no phase-out, ~$280/yr too little tax for a single
+     filer at $60,000). The $10 round-down of the reduction is ignored.
+     Dependants: $4,930 each (2025 IIT packet; 2026 indexed figure not yet
+     published). The extra exemption for children under 6 is not modelled. */
+  "SC":{name:"South Carolina",sd:[15000,30000],sdHoh:22500,depExempt:4930,
+    sdPhase:{start:[40000,80000],rate:[15000/55000,30000/110000],startHoh:60000,rateHoh:22500/82500},b:{
     single:[[0,.0199],[30000,.0521]],mfj:[[0,.0199],[30000,.0521]]}},
   "SD":{name:"South Dakota",none:true},
   "TN":{name:"Tennessee",none:true},
@@ -694,7 +733,12 @@ const STATES = {
     adjust:(tax,agi)=> agi>150000 ? Math.max(tax, 0.03*agi) : tax,
     b:{single:[[0,.0335],[50750,.066],[122850,.076],[256300,.0875]],
        mfj:[[0,.0335],[84700,.066],[204750,.076],[312050,.0875]]}},
-  "VA":{name:"Virginia",sd:[8750,17500],b:{
+  /* VA exemptions — MISSING until now (~$4.50/mo per person): "Multiply the
+     sum of exemptions claimed in the 'You,' 'Spouse' and 'Dependents' boxes
+     by $930" (2025 Form 760 instructions; the Rev. 10/26 withholding formula
+     still uses "E1 X $930"). No head-of-household status in VA ("Fill in the
+     Head of Household oval if your filing status is Single"). */
+  "VA":{name:"Virginia",sd:[8750,17500],persExempt:[930,1860],depExempt:930,b:{
     single:[[0,.02],[3000,.03],[5000,.05],[17000,.0575]],
     mfj:[[0,.02],[3000,.03],[5000,.05],[17000,.0575]]}},
   "WA":{name:"Washington",none:true},
@@ -711,7 +755,10 @@ const STATES = {
 
      Thresholds are unchanged. Married-filing-separately uses halved thresholds
      and is not modelled; the app offers single / MFJ / HoH only. */
-  "WV":{name:"West Virginia",sd:[0,0],b:{
+  /* WV exemptions — MISSING until now (~$5/mo single): "You can deduct
+     $2,000 for every exemption claimed" (2025 IT-140; 2026 withholding:
+     "Minus $2,000.00 for Each Exemption"). One schedule for all statuses. */
+  "WV":{name:"West Virginia",sd:[0,0],persExempt:[2000,4000],depExempt:2000,b:{
     single:[[0,.0211],[10000,.0281],[25000,.0316],[40000,.0422],[60000,.0458]],
     mfj:[[0,.0211],[10000,.0281],[25000,.0316],[40000,.0422],[60000,.0458]]}},
   /* WI verified Oct 2026 against WI DOR 2026 Form 1-ES Instructions (D-101A,
@@ -734,9 +781,16 @@ const STATES = {
 
      HoH has its own schedule (18,030 less 22.515% up to 58,827, then the single
      schedule) but collapses to single here like everywhere else. */
+  /* WI dependants: "$700 for each dependent" (2026 Form 1-ES). Head of
+     household 2026 deduction: "18,030 less 22.515%" over 20,120 until 58,827,
+     then the single scale ("13,960 less 12%") — i.e. the larger of the two;
+     Schedule A ("Single, Head of Household") brackets. */
   "WI":{name:"Wisconsin",sd:[13960,25840],
     sdPhase:{start:[20120,29040],rate:[0.12,0.19778]},
-    persExempt:[700,1400],b:{
+    ded:(agi,fi,fed,ctx)=> (ctx&&ctx.hoh)
+      ? Math.max(0, (18030-0.22515*Math.max(0,agi-20120)) - Math.max(0, 13960-0.12*Math.max(0,agi-20120)))
+      : 0,
+    persExempt:[700,1400],depExempt:700,b:{
     single:[[0,.035],[15110,.044],[51950,.053],[332720,.0765]],
     mfj:[[0,.035],[20150,.044],[69260,.053],[443630,.0765]]}},
   "WY":{name:"Wyoming",none:true}
@@ -750,14 +804,16 @@ const STATES = {
      sdPhase.startHoh / rateHoh.
    Per-dependent keys, each a number or fn(agi, fi, hoh) giving the amount for
    ONE dependent: depExempt (added to the deduction), depCredit (off the tax,
-   nonrefundable). ded / adjust also receive ctx = {hoh, deps}. */
-function stateTaxAnnual(code, annualTaxable, filing, fedAnnual, deps){
+   nonrefundable). ded / adjust also receive ctx = {hoh, deps, kids}. */
+function stateTaxAnnual(code, annualTaxable, filing, fedAnnual, deps, kids){
   const s=STATES[code]; if(!s || s.none) return 0;
   if(!(annualTaxable>0)) return 0;
   const fi=(filing==="mfj")?1:0;
   const hoh=(filing==="hoh");
   const nDep=Math.max(0, Math.floor(Number(deps)||0));
-  const ctx={hoh, deps:nDep};
+  // kids: the children under 17 among deps (North Carolina counts only those).
+  const nKids=(kids==null) ? nDep : Math.min(nDep, Math.max(0, Math.floor(Number(kids)||0)));
+  const ctx={hoh, deps:nDep, kids:nKids};
   const per=(v)=> typeof v==="function" ? Math.max(0, v(annualTaxable, fi, hoh)||0) : (Number(v)||0);
   let sd=(hoh && s.sdHoh!=null) ? s.sdHoh : (s.sd?s.sd[fi]:0);
   /* Sliding-scale standard deduction (Wisconsin): the maximum shrinks by a
@@ -1197,8 +1253,8 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   if(!st.none){
     /* A capped exclusion (Louisiana): the box removes up to exemptCap of pay,
        not all of it. Everywhere else the box exempts the pay entirely. */
-    if(!stateExempt) stateTax = stateTaxAnnual(stateCode, memberAnnual, filing, fedLiability, kids+otherDeps)/12;
-    else if(st.exemptCap) stateTax = stateTaxAnnual(stateCode, Math.max(0, memberAnnual-st.exemptCap), filing, fedLiability, kids+otherDeps)/12;
+    if(!stateExempt) stateTax = stateTaxAnnual(stateCode, memberAnnual, filing, fedLiability, kids+otherDeps, kids)/12;
+    else if(st.exemptCap) stateTax = stateTaxAnnual(stateCode, Math.max(0, memberAnnual-st.exemptCap), filing, fedLiability, kids+otherDeps, kids)/12;
   }
 
   const sgli=num("sgli",0);

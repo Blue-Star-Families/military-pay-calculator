@@ -628,15 +628,57 @@ G('State dependants and head of household: golden values (literals from each sou
   eq('MA head of household exemption 6,800, +1,000 a dependant', T('MA',60000,'hoh',1), (60000-6800-1000)*.05, 0.01);
 })();
 
+G('State dependants and head of household: second batch (literals from each source)');
+(() => {
+  const T = (c, inc, f, d, k) => A.stateTaxAnnual(c, inc, f, 0, d, k);
+  // VA: $930 per exemption (was missing). Single $60,000: 60,000-8,750-930.
+  eq('VA single $60,000 with the $930 exemption', T('VA',60000,'single'), 60+60+600 + (60000-8750-930-17000)*.0575, 0.01);
+  eq('VA: each dependant is $930 at 5.75%', T('VA',60000,'single') - T('VA',60000,'single',1), 930*.0575, 0.01);
+  eq('VA has no HoH status: HoH = single', T('VA',60000,'hoh'), T('VA',60000,'single'), 0.001);
+  // WV: $2,000 per exemption (was missing).
+  eq('WV single $60,000: 211+421.50+474 + 4.22% to 58,000', T('WV',60000,'single'), 211+421.5+474 + (58000-40000)*.0422, 0.01);
+  // NE: $176 credit per exemption (2026 draft), was missing.
+  eq('NE: each dependant is a $176 credit', T('NE',60000,'single') - T('NE',60000,'single',1), 176, 0.01);
+  eq('NE head of household $60,000 (12,950 deduction; 189.42 + 3.51% over 7,700)',
+     T('NE',60000,'hoh'), 189.42 + (39620-7700)*.0351 + (60000-12950-39620)*.0455 - 176, 0.05);
+  // SC: SCIAD phase-out. Single $60,000: 15,000 x (1 - 20,000/55,000) = 9,545.45.
+  eq('SC single $60,000 with the SCIAD phase-out', T('SC',60000,'single'), (60000-15000*(1-20000/55000))*.0521 - 966, 0.01);
+  eq('SC single at $95,000 has no deduction left', T('SC',95000,'single'), 95000*.0521 - 966, 0.01);
+  eq('SC head of household $60,000 keeps the full 22,500', T('SC',60000,'hoh'), (60000-22500)*.0521 - 966, 0.01);
+  eq('SC: dependant $4,930', T('SC',60000,'single') - T('SC',60000,'single',1), 4930*.0521, 0.01);
+  // NC child deduction: single $25,000 -> 2,500 a child; HoH $50,000 -> 2,000; joint $50,000 -> 2,500.
+  eq('NC single $25,000, one child: $2,500', T('NC',25000,'single') - T('NC',25000,'single',1,1), 2500*.0399, 0.001);
+  eq('NC HoH $50,000, two children: $2,000 each', T('NC',50000,'hoh') - T('NC',50000,'hoh',2,2), 4000*.0399, 0.001);
+  eq('NC joint $50,000, one child: $2,500', T('NC',50000,'mfj') - T('NC',50000,'mfj',1,1), 2500*.0399, 0.001);
+  eq('NC: an older dependant gets no child deduction', T('NC',50000,'single',1,0), T('NC',50000,'single'), 0.001);
+  eq('NC single over $70,000: none', T('NC',80000,'single') - T('NC',80000,'single',1,1), 0, 0.001);
+  eq('NC HoH deduction 19,125', T('NC',60000,'hoh'), (60000-19125)*.0399, 0.001);
+  // CA: $491 dependant credit; HoH Schedule Z: 1,485.13 + 6% over 70,018.
+  eq('CA: each dependant is a $491 credit', T('CA',60000,'single') - T('CA',60000,'single',1), 491, 0.01);
+  eq('CA head of household $90,000 (deduction 11,800; Schedule Z)', T('CA',90000,'hoh'), 1485.13 + (90000-11800-70018)*.06 - 158, 0.05);
+  // MS: HoH 3,400 + 8,000; dependants 1,500.
+  eq('MS head of household $60,000, one dependant', T('MS',60000,'hoh',1), (60000-11400-1500-10000)*.04, 0.01);
+  // NJ: dependants $1,500; HoH on Table B (joint rates).
+  eq('NJ: HoH uses the joint table', T('NJ',60000,'hoh'), T('NJ',60000,'mfj') + 1000*.0245, 0.01);
+  eq('NJ: each dependant $1,500', T('NJ',60000,'single') - T('NJ',60000,'single',1), 1500*.05525, 0.01);
+  // RI: dependency exemption 5,250; HoH 16,800.
+  eq('RI head of household $60,000, one dependant', T('RI',60000,'hoh',1), (60000-16800-5250-5250)*.0375, 0.01);
+  // WI: HoH deduction at $40,000 = 18,030 - 22.515% x 19,880 = 13,554.02.
+  eq('WI head of household $40,000 deduction (18,030 less 22.515%)', T('WI',40000,'hoh'),
+     15110*.035 + (40000-(18030-.22515*19880)-700-15110)*.044, 0.01);
+  eq('WI head of household above $58,827 follows the single scale', T('WI',80000,'hoh'), T('WI',80000,'single'), 0.01);
+  eq('WI: each dependant $700', T('WI',40000,'single') - T('WI',40000,'single',1), 700*.044, 0.01);
+})();
+
 G('State tax: hand-computed golden values');
 // Verified by hand against each state's published 2026 brackets and standard
 // deduction, then cross-checked against the state's official published rates.
 // Virginia: 2% to $3k, 3% to $5k, 5% to $17k, 5.75% above; SD $8,750 / $17,500;
 // identical brackets for every filing status.
 (() => {
-  const vaSingle = 3000*0.02 + 2000*0.03 + 12000*0.05 + (60000-8750-17000)*0.0575;
+  const vaSingle = 3000*0.02 + 2000*0.03 + 12000*0.05 + (60000-8750-930-17000)*0.0575;   // + $930 exemption
   eq('VA single $60,000', A.stateTaxAnnual('VA',60000,'single',0), vaSingle, 0.01);
-  const vaJoint = 3000*0.02 + 2000*0.03 + 12000*0.05 + (90000-17500-17000)*0.0575;
+  const vaJoint = 3000*0.02 + 2000*0.03 + 12000*0.05 + (90000-17500-1860-17000)*0.0575;  // + 2 x $930
   eq('VA married $90,000', A.stateTaxAnnual('VA',90000,'mfj',0), vaJoint, 0.01);
   ok('VA brackets identical across filing statuses',
      JSON.stringify(STATES.VA.b.single) === JSON.stringify(STATES.VA.b.mfj));
@@ -661,19 +703,23 @@ G('State tax: hand-computed golden values');
      federal-linked standard deduction becomes the SC Income Adjusted Deduction.
      SCDOR expresses the top band as "5.21% minus $966"; this checks that our
      bracket form reproduces that exactly rather than approximately. */
+  // Brackets alone: the SCIAD now phases out with income, so test the rate
+  // arithmetic on a copy with no deduction.
+  A.STATES.SCB = Object.assign({}, A.STATES.SC, { sd:[0,0], sdPhase:null, depExempt:0 });
   eq('SC $30,000 taxable — SCDOR 1.99% band tops out at $597',
-     A.stateTaxAnnual('SC',30000+15000,'single',0), 597, 0.01);
+     A.stateTaxAnnual('SCB',30000,'single',0), 597, 0.01);
   eq('SC $80,000 taxable matches SCDOR "5.21% minus $966"',
-     A.stateTaxAnnual('SC',80000+15000,'single',0), 80000*0.0521-966, 0.01);
+     A.stateTaxAnnual('SCB',80000,'single',0), 80000*0.0521-966, 0.01);
+  delete A.STATES.SCB;
   ok('SC is off the pre-2026 three-bracket table', A.STATES.SC.b.single.length === 2);
 
   /* WV 2026 (SB 392, Code 11-21-4j, retroactive to 1 Jan 2026). The Tax
      Division publishes tax at $60,000 as $1,950.50. That single figure pins all
      four lower rates at once — if any one is wrong, the total moves. */
   eq('WV $60,000 = $1,950.50 exactly (WV Tax Division)',
-     A.stateTaxAnnual('WV',60000,'single',0), 1950.50, 0.01);
+     A.stateTaxAnnual('WV',60000+2000,'single',0), 1950.50, 0.01);   // + the $2,000 exemption
   eq('WV $100,000 = 1,950.50 + 4.58% of the excess',
-     A.stateTaxAnnual('WV',100000,'single',0), 1950.50 + 40000*0.0458, 0.01);
+     A.stateTaxAnnual('WV',100000+2000,'single',0), 1950.50 + 40000*0.0458, 0.01);
   ok('WV is off the 2025 4.82% top rate', A.STATES.WV.b.single[4][1] === 0.0458);
 
   /* HI 2026: Act 46 steps the standard deduction every two years. We shipped
@@ -746,15 +792,19 @@ G('State tax: hand-computed golden values');
      NDOR's printed figures, not ours recomputed — the table rounds to the
      dollar, so tolerance is $1. stateTaxAnnual subtracts the deduction itself,
      so each call adds it back to land on the stated taxable income. The tax
-     table "calculates tax to the midpoint of the bracket", hence 4,310 and 8,310. */
+     table "calculates tax to the midpoint of the bracket", hence 4,310 and 8,310.
+     The table is tax BEFORE the personal exemption credit, so these use a copy
+     of NE without it. */
+  A.STATES.NEB = Object.assign({}, A.STATES.NE, { credit:null, depCredit:0 });
   eq('NE single, $79,860 taxable = NDOR worksheet $3,333',
-     A.stateTaxAnnual('NE', 79860+8850, 'single', 0), 3333, 1);
+     A.stateTaxAnnual('NEB', 79860+8850, 'single', 0), 3333, 1);
   eq('NE joint, $79,860 taxable = NDOR worksheet $3,032',
-     A.stateTaxAnnual('NE', 79860+17700, 'mfj', 0), 3032, 1);
+     A.stateTaxAnnual('NEB', 79860+17700, 'mfj', 0), 3032, 1);
   eq('NE single row 4,260-4,360 = NDOR $108 (crosses the 2.46/3.51 break)',
-     A.stateTaxAnnual('NE', 4310+8850, 'single', 0), 108, 1);
+     A.stateTaxAnnual('NEB', 4310+8850, 'single', 0), 108, 1);
   eq('NE joint row 8,260-8,360 = NDOR $205 (crosses the joint break)',
-     A.stateTaxAnnual('NE', 8310+17700, 'mfj', 0), 205, 1);
+     A.stateTaxAnnual('NEB', 8310+17700, 'mfj', 0), 205, 1);
+  delete A.STATES.NEB;
   // Guard against applying NDOR's *2027* figures, which appear on a form dated
   // Sept 2026 and were once presented as 2026 by a search summary.
   ok('NE is not carrying the 2027 deduction (9,100 / 18,200)',
