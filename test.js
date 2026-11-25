@@ -173,8 +173,8 @@ eq('standard deduction HoH', STD_DED.hoh, 24150, 0);
 // OPM Salary Table 2026-EX: Level II $228,000, Level V $184,900, monthly = /12.
 // These were 2025 figures ($225,700 / $183,100) and were clipping correct 2026
 // pay — an O-6 past 30 years lost about $150 a month to a stale ceiling.
-eq('Exec Schedule Level II cap', PAY_CAP['O-10'], 228000 / 12, 0.01);
-eq('Exec Schedule Level V cap', PAY_CAP['O-6'], 184900 / 12, 0.01);
+eq('Exec Schedule Level II cap (DFAS 2026: $18,999.90/mo)', PAY_CAP['O-10'], 18999.90, 0.001);
+eq('Exec Schedule Level V cap (DFAS 2026: $15,408.30/mo)', PAY_CAP['O-6'], 15408.30, 0.001);
 ok('Level II cap is above the 2025 figure', PAY_CAP['O-10'] > 18808.20);
 ok('Level V cap is above the 2025 figure', PAY_CAP['O-6'] > 15258.30);
 // Derived, not transcribed: highest enlisted basic pay + $225 IDP.
@@ -222,18 +222,27 @@ eq('Addl Medicare threshold MFJ',    ADDL_MEDI_THRESHOLD.mfj,    250000, 0);
 eq('Addl Medicare rate',             ADDL_MEDI_RATE,             0.009,  1e-12);
 
 G('Basic pay table');
-eq('E-1 <2yr', basicPay('E-1', 0), 2407, 0);
-eq('E-5 6yr', basicPay('E-5', 4), 4110, 0);
-eq('O-3 6yr', basicPay('O-3', 4), 7737, 0);
-eq('E-8 below minimum YOS falls back', basicPay('E-8', 0), 5657, 0);
-eq('W-5 below minimum YOS falls back', basicPay('W-5', 0), 10170, 0);
+eq('E-1 <2yr', basicPay('E-1', 0), 2407.20, 0.001);
+eq('E-5 6yr', basicPay('E-5', 4), 4110.00, 0.001);
+eq('O-3 6yr', basicPay('O-3', 4), 7737.00, 0.001);
+eq('E-8 below minimum YOS falls back', basicPay('E-8', 0), 5656.50, 0.001);
+eq('W-5 below minimum YOS falls back', basicPay('W-5', 0), 10169.70, 0.001);
 // At the 2026 ceiling the published O-9/O-10 rate sits just under Level II, so
 // the cap no longer binds for them — it still binds for a senior O-6.
-eq('O-10 pays the published rate', basicPay('O-10', 10), PAY['O-10'][10], 0.01);
+eq('O-10 pays the published rate', basicPay('O-10', 10), 18999.90, 0.001);
 ok('O-10 is at or under the Level II ceiling', basicPay('O-10', 10) <= PAY_CAP['O-10'] + 0.01);
-eq('O-6 capped at high YOS', basicPay('O-6', 17), 184900 / 12, 0.01);
-ok('the O-6 cap actually binds', PAY['O-6'][17] > PAY_CAP['O-6']);
-eq('O-6 uncapped at low YOS', basicPay('O-6', 0), 8751, 0);
+eq('O-6 at the top of the table is paid exactly the Level V cap', basicPay('O-6', 17), 15408.30, 0.001);
+eq('O-6 uncapped at low YOS', basicPay('O-6', 0), 8751.30, 0.001);
+// Literals from DFAS's 2026 tables (read Nov 25 2026). These five cells were
+// wrong in the hand-keyed whole-dollar table; O-8 over 18 held the over-20 rate.
+eq('O-8 over 18 (DFAS 17,911.80; was 18,598)', basicPay('O-8', 10), 17911.80, 0.001);
+eq('W-3 over 4 (DFAS 5,736.90)', basicPay('W-3', 3), 5736.90, 0.001);
+eq('W-2 over 8 (DFAS 6,051.00)', basicPay('W-2', 5), 6051.00, 0.001);
+eq('O-5 over 14 (DFAS 10,715.10)', basicPay('O-5', 8), 10715.10, 0.001);
+eq('O-4 over 10 (DFAS 9,420.00)', basicPay('O-4', 6), 9420.00, 0.001);
+eq('O-3 over 14 matches a real LES (9,004.20)', basicPay('O-3', 8), 9004.20, 0.001);
+eq('E-1 under 4 months (DFAS note 5: $2,225.70)', basicPay('E-1 <4mo', 0), 2225.70, 0.001);
+eq('O-5 over 22 matches the CTC tester LES (12,394.80)', basicPay('O-5', 12), 12394.80, 0.001);
 (() => {
   const expected = ['E-1 <4mo','E-1','E-2','E-3','E-4','E-5','E-6','E-7','E-8','E-9',
     'W-1','W-2','W-3','W-4','W-5','O-1','O-2','O-3','O-4','O-5','O-6','O-7','O-8','O-9','O-10',
@@ -281,7 +290,7 @@ G('External benchmark: DoD "Selected Military Compensation Tables" via CRS IF105
     ok('DoD ' + g + ' average pay is within our table range', inRange);
   });
   // The under-4-months E-1 rate is what makes the DoD E-1 average reachable.
-  eq('E-1 under 4 months rate', basicPay('E-1 <4mo', 0), 2226, 0);
+  eq('E-1 under 4 months rate', basicPay('E-1 <4mo', 0), 2225.70, 0.001);
   ok('E-1 under 4 months is lower than standard E-1',
      basicPay('E-1 <4mo', 0) < basicPay('E-1', 0));
   ok('DoD E-1 average falls between the two E-1 rates',

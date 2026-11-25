@@ -34,13 +34,13 @@ Both `index.html` and `bah-data.js` must be deployed together or BAH auto-fill b
 
 ## Data sources (all 2026)
 
-- **Basic pay** — DFAS / FY2026 NDAA (3.8% raise, effective 1 Jan 2026). Hardcoded in the `PAY` object in `index.html`.
+- **Basic pay** — DFAS 2026 basic pay tables (Enlisted, Warrant, Officers, Officers credited with >4 years prior service), effective 1 Jan 2026, **to the cent** (re-read Nov 25 2026; checksum-matched against the DFAS pages). `PAY` in `index.html`. DFAS blocks scripted downloads; read the tables in a browser.
 - **BAS** — DFAS: $476.95 enlisted / $328.48 officer (`BAS_ENL` / `BAS_OFF`).
 - **BAH** — DoD DTMO `BAH-ASCII-2026` files, parsed into `bah-data.js`.
 - **Federal brackets & standard deduction** — IRS Rev. Proc. 2025-32 (`BRACKETS`, `STD_DED`).
 - **FICA** — Social Security wage base $184,500 (`SS_WAGE_BASE`); Additional Medicare 0.9% over $200,000.
 - **State income tax** — 2026 brackets & standard deductions in the `STATES` object. Originally compiled from the Tax Foundation; **all 20 jurisdictions that tax military pay were re-verified against their own revenue departments in October 2026**, and 9 were wrong (see "Final tally" below). Each verified entry carries its source in a comment. The other 31 (no tax, exempt, or conditional) were not individually re-verified. Active-duty treatment per MyAirForceBenefits "Which states tax my active-duty pay." Each state is one of: `none` (no income tax), `exemptDefault` (fully exempts active-duty pay — box pre-checked), `cond` (taxed if stationed in-state, exempt if stationed elsewhere — taxed by default, note prompts the user to check the exempt box), or plain taxed. Fully-exempt set: AZ, AR, IL, IN, IA, KY, MI, MN, MO, MT, NM, ND, OK. Conditional set: CA, CT, ID, ME, NY, OH, OR, PA, VT. States that only exempt combat/National Guard pay (e.g., AL, KS, LA, NE, NJ, WV, WI) are treated as taxed. State-specific mechanisms the engine models: `fedDeduct` (Alabama deducts federal income tax — `stateTaxAnnual` receives the member's annual federal tax *owed*, after credits and without extra W-4 withholding, which is a prepayment), and `credit` / `creditPhase` (taxpayer credits subtracted after tax, e.g., Utah's phasing-out credit, Oregon's exemption credit, Delaware's $110 personal credit), `sdPhase` (a standard deduction that shrinks by a share of income above a threshold — Wisconsin; the intended mechanism for Alabama once its chart is known), and `persExempt` (per-person exemptions taken alongside the deduction — Wisconsin $700, Rhode Island $5,250). All four are opt-in per state; a state without the key is unaffected. Graduated brackets are used for CT, DC, KS, NE, NJ, WI (previously flat approximations).
-- **Executive Schedule pay caps** — OPM Salary Table 2026-EX: Level II **$228,000/yr** (O-7–O-10), Level V **$184,900/yr** (O-6). `PAY_CAP` is *derived* as annual ÷ 12, so only the two annual figures (`ES_LEVEL_II`, `ES_LEVEL_V`) are ever edited.
+- **Executive Schedule pay caps** — OPM Salary Table 2026-EX: Level II $228,000/yr (O-7–O-10), Level V $184,900/yr (O-6). `PAY_CAP` uses **DFAS's monthly figures** from the notes to its officer table: **$18,999.90** and **$15,408.30** (`ES_LEVEL_II_MONTHLY`, `ES_LEVEL_V_MONTHLY`) — a few cents under annual ÷ 12.
   > ⚠️ An earlier version of this line read "Level II $18,808.20, Level V $15,258.30". Those were the **2025** monthly figures — the exact stale values that clipped correct 2026 pay and were reported by a reviewer in September 2026. Do not copy them back.
 
 ## Updating for a new year (e.g., 2027)
@@ -54,7 +54,7 @@ Both `index.html` and `bah-data.js` must be deployed together or BAH auto-fill b
 2. **Basic pay:** replace the `PAY` object with the new year's monthly table.
 3. **BAS:** update `BAS_ENL` / `BAS_OFF`.
 4. **Federal:** update `BRACKETS`, `STD_DED`, `SS_WAGE_BASE`, and `CTC_PER_CHILD` (Rev. Proc. "Child Tax Credit" section; check it against the new Form W-4, Step 3(a)).
-5. **Pay caps:** update the two **annual** figures `ES_LEVEL_II` and `ES_LEVEL_V` from the new OPM Salary Table EX. `PAY_CAP` derives from them — do not edit it directly.
+5. **Pay caps:** update `ES_LEVEL_II_MONTHLY` and `ES_LEVEL_V_MONTHLY` from the notes under DFAS's new officer pay table (cross-check against the OPM Salary Table EX annual ÷ 12).
 6. **State tax:** **not a spot-check.** Re-read every one of the 20 military-pay-taxing jurisdictions against its own revenue department (each entry's comment names the source used last time). In October 2026, 9 of 20 were wrong — five of them because a 2025 or 2026 bill changed the rate, which a spot-check would not catch. Watch for the date trap: states publish next year's estimated-tax forms in September, so a form dated in the current year may carry next year's figures.
 7. Update the year labels in the header, badge, and disclaimer text. The badge year is what `check-year.js` reads, so change it last, once everything else is done.
 8. Re-check every entry listed as provisional under "The nine 'taxed only if stationed there' states" and in the state comments marked "not yet published".
@@ -159,7 +159,7 @@ are genuinely anchored and which are not:
 | BAH | 18,252 cells vs DTMO source files | No — external anchor |
 | Basic pay | DoD grade averages must fall in range | Partly — a whole-table shift could pass |
 | SGLI | recomputed from rate x cover + TSGLI | No — formula, not literals |
-| `PAY_CAP` | derived from the OPM annual rate / 12 | Only if the OPM annual figure is stale |
+| `PAY_CAP` | DFAS's monthly cap figures (notes to the officer table) | Only if those are stale |
 | `CZTE_CAP` | derived from the pay table + IDP | No — tracks the table |
 | `SS_WAGE_BASE` | literal, **cited + hand-verified vs SSA** | Yes — recheck each January |
 | `STD_DED` | literal, **cited + hand-verified vs Rev. Proc. 2025-32** | Yes — recheck each January |
@@ -707,7 +707,7 @@ verification, ordered by what bites first.
 **Open design questions** (see the LES reconciliation section above for detail)
 
 8. Pre-tax vs post-tax "Other monthly deductions".
-9. The basic pay table stores whole dollars where DFAS pays cents.
+9. ~~The basic pay table stores whole dollars where DFAS pays cents.~~ **Done** (Nov 25 2026) — re-read from DFAS to the cent. The comparison found five wrong cells, one material: O-8 over 18 held the over-20 rate, $686/mo high.
 10. Head of household collapses to single in every state (see the state audit).
 
 **The habit worth keeping.** Every substantive bug fixed in September and
