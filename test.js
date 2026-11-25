@@ -139,7 +139,7 @@ function baseline() {
   set('grade','E-5'); set('yos','4'); set('filing','single');
   set('tsp','5'); set('tspRoth','0');        // traditional / roth are separate now
   set('sgli','26'); set('other','0'); set('deps','yes');   // $500k at the 2025 VA rate
-  set('addlFed','0'); set('kids','0'); set('otherDeps','0');
+  set('addlFed','0'); set('kids','0'); set('otherDeps','0'); set('payDebt','0');
   chk('combat', false);
   SPECIALS.forEach(s => {
     chk('sp_' + s[0], false); set('spamt_' + s[0], '0');
@@ -502,6 +502,25 @@ G('Child Tax Credit and other dependents (W-4 Step 3)');
   set('kids','-3'); eq('negative children clamp to 0', calcScenario(1800,'TX',false).fedTax, base0, 0.001);
   set('kids','abc'); eq('junk children clamp to 0', calcScenario(1800,'TX',false).fedTax, base0, 0.001);
   set('kids','0'); set('filing','single');
+  baseline();
+})();
+
+G('Pre-tax pay debt');
+(() => {
+  // From a real O-3 LES: federal taxable wages = basic pay minus a 120.53 debt
+  // for pay overpaid that year; Social Security was still on full basic pay.
+  baseline(); set('grade','O-3'); set('yos','8'); set('tsp','0');
+  const none = calcScenario(2500, 'VA', false);
+  set('payDebt','120.53');
+  const debt = calcScenario(2500, 'VA', false);
+  eq('federal tax falls by the debt at the 22% rate', none.fedTax - debt.fedTax, 120.53*0.22, 0.01);
+  eq('Social Security unchanged', debt.ss, none.ss, 0.001);
+  eq('Medicare unchanged', debt.medi, none.medi, 0.001);
+  ok('state tax falls too (VA taxes this pay)', debt.stateTax < none.stateTax);
+  eq('take-home falls by the debt less the tax it saves',
+     none.takeHome - debt.takeHome, 120.53 - (none.fedTax - debt.fedTax) - (none.stateTax - debt.stateTax), 0.01);
+  eq('gross is unchanged', debt.gross, none.gross, 0.001);
+  set('payDebt','-50'); eq('negative clamps to 0', calcScenario(2500,'VA',false).takeHome, none.takeHome, 0.001);
   baseline();
 })();
 

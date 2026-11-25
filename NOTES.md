@@ -706,7 +706,7 @@ verification, ordered by what bites first.
 
 **Open design questions** (see the LES reconciliation section above for detail)
 
-8. Pre-tax vs post-tax "Other monthly deductions".
+8. ~~Pre-tax vs post-tax "Other monthly deductions".~~ **Done** (Nov 25 2026) — a separate "Pay debt repayment, pre-tax" field: reduces federal and state taxable pay, not FICA, matching the O-3 LES. "Other" stays post-tax.
 9. ~~The basic pay table stores whole dollars where DFAS pays cents.~~ **Done** (Nov 25 2026) — re-read from DFAS to the cent. The comparison found five wrong cells, one material: O-8 over 18 held the over-20 rate, $686/mo high.
 10. Head of household collapses to single in every state (see the state audit).
 

@@ -263,7 +263,12 @@
       <div>
         <label for="other">Other monthly deductions ($)</label>
         <input type="number" id="other" value="0" min="0" step="1">
-        <div class="hint">Allotments, dental, AFRH, and any <strong>debt repayment</strong> — a debt line on your LES is real money out of the paycheck and is the most common reason an estimate reads high.</div>
+        <div class="hint">Allotments, dental, AFRH, and <strong>debt repayments</strong> (except this year's pay overpayment, which has its own field) — a debt line on your LES is real money out of the paycheck and is the most common reason an estimate reads high.</div>
+      </div>
+      <div>
+        <label for="payDebt">Pay debt repayment, pre-tax ($/mo)</label>
+        <input type="number" id="payDebt" value="0" min="0" step="1">
+        <div class="hint">Only a debt for <strong>pay overpaid earlier this year</strong>: it comes out before federal and state tax (your LES taxable wages drop by it), but not before Social Security and Medicare. Older debts and other collections go under Other.</div>
       </div>
     </div>
     <div class="toggle-row">
@@ -1561,8 +1566,14 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   const tspRoth = base*rothPct;
   const tspAmt = tspTrad + tspRoth;
 
-  // member monthly taxable income (basic + taxable specials, less traditional TSP)
-  let memberTaxMonthly = base + spTaxable - tspTrad;
+  /* A debt for pay overpaid THIS year is repaid before income tax: the
+     overpayment was taxed when paid, so repaying it reverses those wages
+     (a real LES: federal taxable wages = basic pay minus the 120.53 debt,
+     exactly). FICA wages are not reduced — the same LES taxed Social Security
+     on full basic pay. */
+  const payDebt = num("payDebt",0);
+  // member monthly taxable income (basic + taxable specials, less traditional TSP and pre-tax pay debt)
+  let memberTaxMonthly = base + spTaxable - tspTrad - payDebt;
   memberTaxMonthly = Math.max(0, memberTaxMonthly);
   // combat-zone exclusion: enlisted & warrant officers fully excluded;
   // commissioned officers capped at max enlisted pay + IDP
@@ -1612,12 +1623,12 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   const other=num("other",0);
 
   const totalTax = fedTax + ss + medi + stateTax;
-  const deductions = totalTax + tspAmt + sgli + other;
+  const deductions = totalTax + tspAmt + sgli + other + payDebt;
   const takeHome = gross - deductions;
   const effRate = gross>0 ? (totalTax/gross) : 0;
   const keepPct = gross>0 ? (takeHome/gross) : 0;
 
-  return {base,bah,bas,spList,gross,fedTax,depCredit,ss,medi,stateTax,tspAmt,tspTrad,tspRoth,sgli,other,
+  return {base,bah,bas,spList,gross,fedTax,depCredit,ss,medi,stateTax,tspAmt,tspTrad,tspRoth,sgli,other,payDebt,
     takeHome,totalTax,effRate,keepPct,stateCode,combat};
 }
 
@@ -1649,6 +1660,7 @@ function renderScenario(r,label,cls){
       (r.tspRoth>0?'<div class="line neg"><span>TSP — Roth</span><span class="v">−'+money(r.tspRoth)+'</span></div>':'')+
       ((r.tspTrad<=0&&r.tspRoth<=0)?'<div class="line neg"><span>TSP contribution</span><span class="v">−'+money(0)+'</span></div>':'')+
       '<div class="line neg"><span>SGLI</span><span class="v">−'+money2(r.sgli)+'</span></div>'+
+      (r.payDebt>0?'<div class="line neg"><span>Pay debt (pre-tax)</span><span class="v">−'+money2(r.payDebt)+'</span></div>':'')+
       '<div class="line neg"><span>Other deductions</span><span class="v">−'+money(r.other)+'</span></div>'+
       '<div class="line total"><span>Estimated take-home</span><span class="v">'+money(r.takeHome)+'</span></div>'+
       '<div class="metrics">'+
