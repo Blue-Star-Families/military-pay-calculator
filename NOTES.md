@@ -623,7 +623,7 @@ written as literals. Sources were gathered by three research passes, then each
 figure was re-found in the saved source text before it went in.
 
 **Existing bugs found on the way** (all overstated state tax):
-Kansas had no personal exemption ($9,160 / $18,320 — ~$40-80/mo); Maryland
+Kansas had no personal exemption ($9,160 / $18,320 — ~$43 / ~$85 a month); Maryland
 had no $3,200 exemption (~$21/mo); Virginia no $930 exemption; West Virginia
 no $2,000 exemption; Nebraska no personal exemption credit ($176); South
 Carolina's 2026 SCIAD phase-out was not applied.

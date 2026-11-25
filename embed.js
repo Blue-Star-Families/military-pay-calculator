@@ -808,7 +808,7 @@ const STATES = {
 
      Thresholds are unchanged. Married-filing-separately uses halved thresholds
      and is not modelled; the app offers single / MFJ / HoH only. */
-  /* WV exemptions — MISSING until now (~$5/mo single): "You can deduct
+  /* WV exemptions — MISSING until now (~$5-8/mo per exemption): "You can deduct
      $2,000 for every exemption claimed" (2025 IT-140; 2026 withholding:
      "Minus $2,000.00 for Each Exemption"). One schedule for all statuses. */
   "WV":{name:"West Virginia",sd:[0,0],persExempt:[2000,4000],depExempt:2000,b:{
