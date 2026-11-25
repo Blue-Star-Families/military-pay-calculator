@@ -19,6 +19,9 @@ Internal reference for updating and maintaining the Military Take-Home Pay Estim
 | `LICENSE` | MIT. |
 | `NOTES.md` | This file. |
 | `embed-snippet.html` | What the content hub pastes to embed the calculator: auto-height frame, shared-link pass-through. Not deployed. |
+| `embed-direct-snippet.html` | The direct (no iframe) embed for bluestarfam.org: a host `<div>` plus three scripts from github.io. Takes the site's font; search engines see it as part of the page. Not deployed. |
+| `embed.js` | **Generated** by `build-embed.js` from `index.html`: mounts the same CSS, markup and script in a shadow root, so the theme cannot restyle it and it never reads the host page's fields. Deployed (the direct snippet loads it). `test.js` fails if it is stale: after any change to `index.html`, run `node build-embed.js`. |
+| `build-embed.js` | Builds `embed.js`. |
 | `check-year.js` | Fails once the calendar year passes the badge's data year; prints the checklist below. `.github/workflows/yearly-update.yml` runs it on Dec 1 and Jan 2 and opens a GitHub issue. |
 | `Dockerfile` / `nginx.conf` / `.dockerignore` | Local preview that serves the site the way GitHub Pages does. Not deployed. |
 

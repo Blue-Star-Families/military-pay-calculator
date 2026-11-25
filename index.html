@@ -1197,7 +1197,12 @@ function stateTaxAnnual(code, annualTaxable, filing, fedAnnual){
   return tax;
 }
 
-const $=id=>document.getElementById(id);
+/* Every lookup goes through ROOT. On this page it is the document; embed.js
+   (built from this file by build-embed.js) swaps in the shadow root it mounts
+   on a host page, so the calculator never reads or binds the host's own
+   inputs. Keep this exact line: the build replaces it. */
+const ROOT = document;
+const $=id=>ROOT.getElementById(id);
 GRADE_ORDER.forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g;$("grade").appendChild(o);});
 $("grade").value="E-5";
 /* Basic pay changes only at the DFAS longevity breakpoints, so the list jumps:
@@ -1329,7 +1334,7 @@ if(ZIP_OK){
 } else {
   // No ZIP table shipped: drop just the ZIP button rather than the whole
   // switch. Duty station and OHA still work without it.
-  document.querySelectorAll('.lookup-switch .lk[data-mode="zip"]').forEach(b=>{ b.hidden=true; });
+  ROOT.querySelectorAll('.lookup-switch .lk[data-mode="zip"]').forEach(b=>{ b.hidden=true; });
 }
 
 /* Three ways to fill the housing allowance.
@@ -1349,7 +1354,7 @@ function setLookupMode(scn,mode,focus){
   if(zw) zw.hidden = mode!=="zip";
   if(ow) ow.hidden = mode!=="oha";
   if($("mode"+scn)) $("mode"+scn).value=mode;
-  document.querySelectorAll('.lookup-switch .lk[data-scn="'+scn+'"]').forEach(b=>{
+  ROOT.querySelectorAll('.lookup-switch .lk[data-scn="'+scn+'"]').forEach(b=>{
     const on=b.getAttribute("data-mode")===mode;
     b.classList.toggle("on",on);
     b.setAttribute("aria-pressed",String(on));
@@ -1366,7 +1371,7 @@ function setLookupMode(scn,mode,focus){
     if(mode==="oha"){ $("bah"+scn).value="0"; $("bah"+scn).focus(); }
   }
 }
-document.querySelectorAll(".lookup-switch .lk").forEach(btn=>{
+ROOT.querySelectorAll(".lookup-switch .lk").forEach(btn=>{
   btn.addEventListener("click",()=>{
     setLookupMode(btn.getAttribute("data-scn"),btn.getAttribute("data-mode"),true);
     calculate();
@@ -1660,7 +1665,7 @@ function calculate(){
   }
 }
 
-document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",calculate));
+ROOT.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",calculate));
 
 // ---- shareable link + print ----
 // Only calculator inputs belong in a shared link. The feedback fields must be
@@ -1674,7 +1679,7 @@ function isShareableField(el){
 }
 function collectState(){
   const p=new URLSearchParams();
-  document.querySelectorAll("input[id],select[id]").forEach(el=>{
+  ROOT.querySelectorAll("input[id],select[id]").forEach(el=>{
     if(!isShareableField(el)) return;
     p.set(el.id, el.type==="checkbox"?(el.checked?"1":"0"):el.value);
   });
@@ -1683,7 +1688,7 @@ function collectState(){
 function applyState(){
   const p=new URLSearchParams(location.search);
   if(![...p.keys()].length) return;
-  document.querySelectorAll("input[id],select[id]").forEach(el=>{
+  ROOT.querySelectorAll("input[id],select[id]").forEach(el=>{
     if(!isShareableField(el)) return;
     if(p.has(el.id)){ if(el.type==="checkbox") el.checked=p.get(el.id)==="1"; else el.value=p.get(el.id); }
   });
@@ -1972,8 +1977,8 @@ applyState();
 if(typeof window.__restoreLookupModes==="function") window.__restoreLookupModes();
 calculate();
 syncFeedbackContext();
-document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",syncFeedbackContext));
-document.querySelectorAll("select").forEach(el=>el.addEventListener("change",syncFeedbackContext));
+ROOT.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",syncFeedbackContext));
+ROOT.querySelectorAll("select").forEach(el=>el.addEventListener("change",syncFeedbackContext));
 if($("feedbackToggle") && $("feedbackForm")) syncFeedbackDefaults();
 
 // ---- embedded in the content hub ----
@@ -1988,6 +1993,7 @@ function embedHeight(){
   return Math.ceil(document.documentElement.getBoundingClientRect().height);
 }
 (function(){
+  if(ROOT!==document) return;          // direct embed: no frame to size
   const host=window.parent;
   if(!host || host===window || typeof host.postMessage!=="function") return;
   let last=-1;

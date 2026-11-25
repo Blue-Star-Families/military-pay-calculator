@@ -1175,6 +1175,17 @@ G('Accessibility');
   ok('viewport meta present', /name="viewport"/.test(html));
 })();
 
+G('Direct embed is built from this page');
+(() => {
+  // embed.js is generated; a stale copy would ship last week's calculator to
+  // bluestarfam.org while github.io shows this one.
+  const { buildEmbed } = require('./build-embed.js');
+  const built = fs.readFileSync(path.join(DIR, 'embed.js'), 'utf8');
+  ok('embed.js is current (run: node build-embed.js)', built === buildEmbed(html));
+  ok('embed.js looks up elements in its shadow root, not the document',
+     /const ROOT = __shadow;/.test(built) && !/const ROOT = document;/.test(built));
+})();
+
 G('Deployment metadata');
 ok('social preview tags present', /og:image/.test(html) && /twitter:card/.test(html));
 ok('canonical URL present', /rel="canonical"/.test(html));

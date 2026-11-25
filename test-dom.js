@@ -626,8 +626,68 @@ function embedding() {
     ok('address bar stays on this page, since replaceState cannot cross origins',
        hub.window.location.href.startsWith(URL_ + '?') && /grade=O-3/.test(hub.window.location.search));
     void top;
-    report();
+    directEmbed();
   }, 300);
+}
+
+// Direct embed: the same calculator mounted in a shadow root on a host page
+// (embed.js, built from index.html). The host here is hostile on purpose:
+// clashing IDs, its own $, and a newsletter field holding a reader's email.
+function directEmbed() {
+  G('Direct embed on a host page (no iframe)');
+  const HUB = 'https://bluestarfam.org/hub/pay-calculator/';
+  const embedSrc = fs.readFileSync(path.join(DIR, 'embed.js'), 'utf8');
+  const mount = (url) => {
+    const errs = [];
+    const c = new VirtualConsole();
+    c.on('jsdomError', e => errs.push(e.message));
+    const dom2 = new JSDOM('<!doctype html><html><body>' +
+      '<input id="grade" value="HOST"><div id="results">host results</div>' +
+      '<form><input type="search" id="s" value="pay">' +
+      '<input type="email" id="newsletter" value="reader@example.com"></form>' +
+      '<script>window.$ = function(){ return "host-jquery"; };</script>' +
+      '<div id="bsf-pay-calculator"></div></body></html>',
+      { runScripts: 'dangerously', pretendToBeVisual: true, url, virtualConsole: c });
+    const hd = dom2.window.document;
+    [bahSrc, zipSrcInline, embedSrc].forEach(src => {
+      const s = hd.createElement('script'); s.textContent = src; hd.body.appendChild(s);
+    });
+    return { hw: dom2.window, hd, sr: hd.getElementById('bsf-pay-calculator').shadowRoot, errs };
+  };
+
+  const { hw, hd, sr, errs } = mount(HUB);
+  ok('calculator mounts in a shadow root', !!sr && !!sr.getElementById('grade'));
+  eq('no script errors on the host page', errs.join(' | '), '');
+  eq("host's own #grade is untouched", hd.getElementById('grade').value, 'HOST');
+  eq("host's own #results is untouched", hd.getElementById('results').textContent, 'host results');
+  eq("host's $ is not replaced", hw.$(), 'host-jquery');
+  ok('calculator functions stay out of the host page',
+     typeof hw.calculate === 'undefined' && typeof hw.collectState === 'undefined');
+
+  const g = id => sr.getElementById(id);
+  const fire = (el, ev) => el.dispatchEvent(new hw.Event(ev || 'input', { bubbles: true }));
+  const fed = () => {
+    const l = [...sr.querySelectorAll('#results .line.neg')]
+      .find(x => x.textContent.includes('Federal income tax'));
+    return l ? Number(l.querySelector('.v').textContent.replace(/[^0-9.]/g, '')) : NaN;
+  };
+  g('grade').value = 'O-5'; fire(g('grade'), 'change');
+  g('filing').value = 'hoh'; fire(g('filing'));
+  const before = fed();
+  g('kids').value = '2'; fire(g('kids'));
+  eq('two children lower federal tax $367/mo inside the embed', before - fed(), 367, 1);
+
+  g('shareBtn').click();
+  const q = hw.location.search;
+  ok('share link carries the calculator settings', /grade=O-5/.test(q) && /kids=2/.test(q));
+  ok("share link never carries the host page's fields",
+     !/newsletter|reader/.test(q) && !/[?&]s=/.test(q));
+  ok('share link points at the host page', hw.location.href.startsWith(HUB + '?'));
+
+  const back = mount(HUB + '?grade=O-3&kids=1');
+  eq('a shared link reopens in the embed', back.sr.getElementById('grade').value, 'O-3');
+  eq('with its children count', back.sr.getElementById('kids').value, '1');
+  report();
 }
 
 function report() {
