@@ -390,7 +390,7 @@
     <div class="diff" id="diffBox"></div>
     <p class="sr-only" id="srStatus" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="disclaimer">
-      <strong>Estimate only.</strong> Models 2026 base pay (incl. Executive Schedule caps), BAS, federal tax (including the Child Tax Credit and credit for other dependents), FICA (with the Additional Medicare Tax), and state income tax using real 2026 brackets &amp; standard deductions, and combat-zone exclusion (enlisted &amp; warrant officers fully excluded; commissioned officers capped at max enlisted pay + IDP). BAH auto-fills from official 2026 DoD (DTMO) rates by duty station, grade, and dependents — override anytime. Overseas, OHA replaces BAH and is entered manually, because it reimburses your actual rent up to a ceiling and cannot be derived from grade and location. State tax credits and state dependent exemptions, itemized deductions, and local taxes outside Maryland are not modeled. Drill and annual-training pay for non-mobilized Guard and Reserve members is not modeled, and some states tax Guard pay differently from active-duty pay. Verify with your finance office / MyPay before making financial decisions.
+      <strong>Estimate only.</strong> Models 2026 base pay (incl. Executive Schedule caps), BAS, federal tax (including the Child Tax Credit and credit for other dependents), FICA (with the Additional Medicare Tax), and state income tax using real 2026 brackets &amp; standard deductions, and combat-zone exclusion (enlisted &amp; warrant officers fully excluded; commissioned officers capped at max enlisted pay + IDP). BAH auto-fills from official 2026 DoD (DTMO) rates by duty station, grade, and dependents — override anytime. Overseas, OHA replaces BAH and is entered manually, because it reimburses your actual rent up to a ceiling and cannot be derived from grade and location. State tax counts your dependents and head-of-household status in every state that taxes active-duty pay. Refundable or income-limited state credits (such as state child tax credits and earned income credits), itemized deductions, and local taxes outside Maryland are not modeled. Drill and annual-training pay for non-mobilized Guard and Reserve members is not modeled, and some states tax Guard pay differently from active-duty pay. Verify with your finance office / MyPay before making financial decisions.
     </div>
   </div>
 
@@ -740,7 +740,7 @@ const STATES = {
      Colorado starts from *federal* taxable income, so the federal standard
      deduction flows through — 16,100 / 32,200 is correct by construction and
      must be kept in step with STD_DED above, not maintained separately. */
-  "CO":{name:"Colorado",flat:.044,sd:[16100,32200]},
+  "CO":{name:"Colorado",flat:.044,sd:[16100,32200],sdHoh:24150},  // CO starts from federal taxable income, so HoH takes the federal 24,150
   /* CT verified Nov 2026 against DRS TPG-211 "2026 Withholding Calculation
      Rules" (Rev. 12/25): "unchanged from 2025", Tables A-E, which are the
      annual CT-1040 TCS tables (single = Code F, joint = Code C). Brackets were
@@ -756,12 +756,15 @@ const STATES = {
      less in CT (DRS IP 2019(5), Group A). */
   "CT":{name:"Connecticut",cond:true,sd:[0,0],
     condNote:"Taxed if stationed in Connecticut. Stationed elsewhere, you are exempt only if, all year, you keep no home in CT, keep one outside CT (barracks do not count), and spend 30 days or less in CT — check the box only then.",
-    ded:(agi,fi)=>{ const base=fi?24000:15000, start=fi?48000:30000;
+    ded:(agi,fi,fed,ctx)=>{ const hoh=ctx&&ctx.hoh;
+      const base=fi?24000:hoh?19000:15000, start=fi?48000:hoh?38000:30000;
       return agi<=start ? base : Math.max(0, base-1000*Math.ceil((agi-start)/1000)); },
-    adjust:(tax,agi,fi)=>{
+    adjust:(tax,agi,fi,inc,ctx)=>{
       const steps=(x,from,step)=>Math.ceil((x-from)/step);
+      const hoh=ctx&&ctx.hoh;
       let add=0;                                                  // Table C
       if(fi){ if(agi>100500) add=Math.min(500, 50*steps(agi,100500,5000)); }
+      else if(hoh){ if(agi>78500) add=Math.min(400, 40*steps(agi,78500,4000)); }
       else  { if(agi>56500)  add=Math.min(250, 25*steps(agi,56500,5000)); }
       let rec=0;                                                  // Table D
       if(fi){
@@ -770,6 +773,12 @@ const STATES = {
         else if(agi>400000) rec=500+180*steps(agi,400000,10000);
         else if(agi>300000) rec=500;
         else if(agi>210000) rec=50*steps(agi,210000,10000);
+      } else if(hoh){
+        if(agi>800000) rec=Math.min(5320, 4600+80*steps(agi,800000,8000));
+        else if(agi>552000) rec=4600;
+        else if(agi>320000) rec=400+140*steps(agi,320000,8000);
+        else if(agi>240000) rec=400;
+        else if(agi>168000) rec=40*steps(agi,168000,8000);
       } else {
         if(agi>500000) rec=Math.min(3400, 2950+50*steps(agi,500000,5000));
         else if(agi>345000) rec=2950;
@@ -779,12 +788,18 @@ const STATES = {
       }
       const E=fi                                                  // Table E
         ? [[30000,.75],[30500,.70],[31000,.65],[31500,.60],[32000,.55],[32500,.50],[33000,.45],[33500,.40],[40000,.35],[40500,.30],[41000,.25],[41500,.20],[50000,.15],[50500,.14],[51000,.13],[51500,.12],[52000,.11],[96000,.10],[96500,.09],[97000,.08],[97500,.07],[98000,.06],[98500,.05],[99000,.04],[99500,.03],[100000,.02],[100500,.01]]
+        : (ctx&&ctx.hoh)
+        ? [[24000,.75],[24500,.70],[25000,.65],[25500,.60],[26000,.55],[26500,.50],[27000,.45],[27500,.40],[34000,.35],[34500,.30],[35000,.25],[35500,.20],[44000,.15],[44500,.14],[45000,.13],[45500,.12],[46000,.11],[74000,.10],[74500,.09],[75000,.08],[75500,.07],[76000,.06],[76500,.05],[77000,.04],[77500,.03],[78000,.02],[78500,.01]]
         : [[18800,.75],[19300,.70],[19800,.65],[20300,.60],[20800,.55],[21300,.50],[21800,.45],[22300,.40],[25000,.35],[25500,.30],[26000,.25],[26500,.20],[31300,.15],[31800,.14],[32300,.13],[32800,.12],[33300,.11],[60000,.10],[60500,.09],[61000,.08],[61500,.07],[62000,.06],[62500,.05],[63000,.04],[63500,.03],[64000,.02],[64500,.01]];
       let dec=0; for(const [upTo,d] of E){ if(agi<=upTo){ dec=d; break; } }
       return (tax+add+rec)*(1-dec);
     },
     b:{single:[[0,.02],[10000,.045],[50000,.055],[100000,.06],[200000,.065],[250000,.069],[500000,.0699]],
-       mfj:[[0,.02],[20000,.045],[100000,.055],[200000,.06],[400000,.065],[500000,.069],[1000000,.0699]]}},
+       mfj:[[0,.02],[20000,.045],[100000,.055],[200000,.06],[400000,.065],[500000,.069],[1000000,.0699]],
+       // Head of household (withholding Code B, TPG-211 Rev. 12/25): exemption
+       // $19,000 cut $1,000 per $1,000 over $38,000; Table C from $78,500, $40
+       // per $4,000 to $400; Table D from $168,000; Table E Code B; brackets:
+       hoh:[[0,.02],[16000,.045],[80000,.055],[160000,.06],[320000,.065],[400000,.069],[800000,.0699]]}},
   /* DE verified Oct 2026. Rates per Division of Revenue PIT FAQ (updated
      9 Sep 2026): 2.2%-5.55% under $60,000, 6.6% at $60,000+. Deduction
      3,250 / 6,500. Both were already correct.
@@ -869,8 +884,11 @@ const STATES = {
      against tax, which only differs for near-zero tax.
      Military: taxed while stationed in ID; pay for service outside ID is
      deducted after 120+ consecutive days of active duty (63-3022(h)). */
-  "ID":{name:"Idaho",cond:true,sd:[16100,32200],credit:[155,310],b:{
-    single:[[0,0],[4811,.053]],mfj:[[0,0],[9622,.053]]}},
+  // ID head of household: "a head of household ... shall be treated as a joint
+  // return" for the zero band (63-3024(2)); deduction follows federal (24,150).
+  // The Idaho child tax credit "has sunsetted" for 2026 (63-3029L).
+  "ID":{name:"Idaho",cond:true,sd:[16100,32200],sdHoh:24150,credit:[155,310],b:{
+    single:[[0,0],[4811,.053]],mfj:[[0,0],[9622,.053]],hoh:[[0,0],[9622,.053]]}},
   "IL":{name:"Illinois",exemptDefault:true,flat:.0495,sd:[2925,5850]},
   "IN":{name:"Indiana",exemptDefault:true,flat:.0295,sd:[1000,2000]},
   "IA":{name:"Iowa",exemptDefault:true,flat:.038,sd:[16100,32200],credit:[40,80]},
@@ -916,10 +934,16 @@ const STATES = {
      75,000 (150,000 joint), which is the sdPhase key.
      Military: pay for service with a permanent duty station outside ME is
      subtracted (36 MRSA 5122(2)(LL)); taxed while stationed in ME. */
-  "ME":{name:"Maine",cond:true,sd:[15700,31400],persExempt:[5300,10600],
-    sdPhase:{start:[102250,204550],rate:[15700/75000,31400/150000]},b:{
+  /* ME head of household (MRS 2026 rate schedules and phase-out worksheet):
+     deduction "Head of Household - $23,550", phase-out from "$153,400 if head
+     of household" over $112,500; schedule "Less than $41,100 5.8%", "$41,100
+     but less than $97,300", 7.15% above. The dependent exemption credit
+     ($300, refundable since 2024) is not modelled. */
+  "ME":{name:"Maine",cond:true,sd:[15700,31400],sdHoh:23550,persExempt:[5300,10600],
+    sdPhase:{start:[102250,204550],rate:[15700/75000,31400/150000],startHoh:153400,rateHoh:23550/112500},b:{
     single:[[0,.058],[27400,.0675],[64850,.0715]],
-    mfj:[[0,.058],[54850,.0675],[129750,.0715]]}},
+    mfj:[[0,.058],[54850,.0675],[129750,.0715]],
+    hoh:[[0,.058],[41100,.0675],[97300,.0715]]}},
   /* MD personal exemptions, Nov 2026 — MISSING until now (~$21/mo single).
      "Generally the value of your exemption will be $3,200" per exemption,
      dependants included, reduced by federal AGI (2026 MW507 table): single
@@ -1047,10 +1071,15 @@ const STATES = {
      Military: taxed as a resident wherever stationed UNLESS, for the whole year,
      the member keeps no permanent home in NY, keeps one outside NY (barracks do
      not count), and spends 30 days or less in NY (tax.ny.gov, Group A). */
-  "NY":{name:"New York",cond:true,sd:[8000,16050],recapture:{start:107650,span:50000},
+  /* NY dependants: "Multiply $1,000 by the number of dependents" (IT-2105-I
+     2026). Head of household: deduction "11,200" and its own 2026 schedule
+     (IT-2105-I: "$0 $12,800 3.90%", "12,800 17,650 $499 plus 4.40%" ...).
+     Empire State Child Credit (refundable) not modelled. */
+  "NY":{name:"New York",cond:true,sd:[8000,16050],sdHoh:11200,depExempt:1000,recapture:{start:107650,span:50000},
     condNote:"Taxed if stationed in New York. Stationed elsewhere, you are exempt only if, all year, you keep no home in NY, keep one outside NY (barracks do not count), and spend 30 days or less in NY — check the box only then.",
     b:{single:[[0,.039],[8500,.044],[11700,.0515],[13900,.054],[80650,.059],[215400,.0685],[1077550,.0965],[5000000,.103],[25000000,.109]],
-       mfj:[[0,.039],[17150,.044],[23600,.0515],[27900,.054],[161550,.059],[323200,.0685],[2155350,.0965],[5000000,.103],[25000000,.109]]}},
+       mfj:[[0,.039],[17150,.044],[23600,.0515],[27900,.054],[161550,.059],[323200,.0685],[2155350,.0965],[5000000,.103],[25000000,.109]],
+       hoh:[[0,.039],[12800,.044],[17650,.0515],[20900,.054],[107650,.059],[269300,.0685],[1616450,.0965],[5000000,.103],[25000000,.109]]}},
   /* NC verified Oct 2026: flat 3.99% for 2026 (S.L. 2023-134; was 4.25% in
      2025), deduction 12,750 / 25,500 (G.S. 105-153.5). HoH is 19,125 by statute
      but collapses to single here — see NOTES. 2027 is projected at 3.49%. */
@@ -1081,9 +1110,11 @@ const STATES = {
      Military: deducted while stationed outside OH; not while stationed in OH
      (5747.01(A)(21)). */
   "OH":{name:"Ohio",cond:true,sd:[0,0],
-    ded:(agi,fi)=>(fi?2:1)*(agi<=40000?2400:agi<=80000?2150:agi<500000?1900:0),
-    adjust:(tax,agi,fi,inc)=>{
-      const n=fi?2:1, ex=n*(agi<=40000?2400:agi<=80000?2150:agi<500000?1900:0);
+    // Exemptions count dependants too ("$40,000 or less $2,400 ... $80,001 -
+    // $499,999 $1,900", 2026 draft IT 1040 booklet; ORC 5747.025).
+    ded:(agi,fi,fed,ctx)=>((fi?2:1)+((ctx&&ctx.deps)||0))*(agi<=40000?2400:agi<=80000?2150:agi<500000?1900:0),
+    adjust:(tax,agi,fi,inc,ctx)=>{
+      const n=(fi?2:1)+((ctx&&ctx.deps)||0), ex=n*(agi<=40000?2400:agi<=80000?2150:agi<500000?1900:0);
       let t = inc>26050 ? tax+332 : tax;
       if(agi-ex<30000) t-=20*n;
       return t;
@@ -1105,16 +1136,25 @@ const STATES = {
      The exemption credit is not allowed at all above $100,000 AGI single /
      $200,000 joint (ORS 316.085(5)) — a cutoff, not a phase-out.
      Military: pay for service outside OR is subtracted in full (316.792). */
-  "OR":{name:"Oregon",cond:true,sd:[2900,5800],
+  /* OR dependants: the $260 exemption credit is per exemption, dependants
+     included, and is lost entirely above $100,000 AGI single or $200,000
+     joint / head of household. Head of household: Chart J (the joint
+     brackets) and an estimated $4,650 deduction (2026 estimated-tax
+     publication, same source as 2,900 — final figures come in December). */
+  "OR":{name:"Oregon",cond:true,sd:[2900,5800],sdHoh:4650,
     ded:(agi,fi,fed)=>{
       const start=fi?250000:125000, step=fi?10000:5000;
       const cap = agi<start ? 8750 : 8750*Math.max(0, 1-0.2*(Math.floor((agi-start)/step)+1));
       return Math.min(fed, cap) + Math.min(6000, agi);
     },
-    adjust:(tax,agi,fi)=> agi>(fi?200000:100000) ? tax : tax-260*(fi?2:1),
+    adjust:(tax,agi,fi,inc,ctx)=>{
+      const hoh=ctx&&ctx.hoh, n=(fi?2:1)+((ctx&&ctx.deps)||0);
+      return agi>((fi||hoh)?200000:100000) ? tax : tax-260*n;
+    },
     b:{
     single:[[0,.0475],[4550,.0675],[11400,.0875],[125000,.099]],
-    mfj:[[0,.0475],[9100,.0675],[22800,.0875],[250000,.099]]}},
+    mfj:[[0,.0475],[9100,.0675],[22800,.0875],[250000,.099]],
+    hoh:[[0,.0475],[9100,.0675],[22800,.0875],[250000,.099]]}},
   /* PA verified Nov 2026: flat 3.07% (2026 REV-414(I)); no standard
      deduction or exemption by law (PA-40 instructions). Active-duty pay earned
      outside PA is not taxable; pay for service inside PA is. Unchanged. */
@@ -1182,7 +1222,14 @@ const STATES = {
      credit out early: ~$34 a year too much tax for every Utah filer above
      the threshold. Pub 14's withholding figures (9,348 / 18,696) are a
      different schedule and must not be used for the return. */
-  "UT":{name:"Utah",flat:.0445,sd:[0,0],credit:[966,1932],creditPhase:{rate:.013,threshold:[18696,37392]}},
+  /* UT dependants: "Utah personal exemption (multiply line 1 by $2,167)",
+     line 1 = qualifying dependants only (FINAL 2026 TC-40), which raises the
+     6% taxpayer credit by .06 x 2,167 = 130.02 each before the phase-out.
+     Head of household: federal deduction 24,150 -> .06 x 24,150 = 1,449, and
+     phase-out base "Head of household $28,045". The Utah child tax credit
+     (TC-150, children five and under, gone by $59,000) is not modelled. */
+  "UT":{name:"Utah",flat:.0445,sd:[0,0],credit:[966,1932],creditHoh:1449,creditPerDep:.06*2167,
+    creditPhase:{rate:.013,threshold:[18696,37392],thresholdHoh:28045}},
   /* VT verified Nov 2026. Brackets: "2026 Preliminary Vermont Tax Rates",
      IN-114 instructions (Rev. 10/25) — WAS the 2025 brackets. Base taxes
      reproduce (50,750 x 3.35% = 1,700). The 2026 deduction and exemption are
@@ -1192,10 +1239,16 @@ const STATES = {
      AGI (IN-111 line 8, TY2025).
      Military: pay for full-time active duty earned outside VT is exempt
      (32 VSA 5823(a)(2)); taxed while stationed in VT. */
-  "VT":{name:"Vermont",cond:true,sd:[7650,15300],persExempt:[5300,10600],
+  /* VT dependants: personal exemption per dependant, "Multiply Line 5d by
+     $5,300" (TY2025 IN-111). Head of household (TY2025; 2026 not published):
+     deduction "Head of Household 11,450" and Schedule Z — 3.35% to 66,200,
+     6.60% to 171,000, 7.60% to 276,850, 8.75% above. The refundable child
+     tax credit (32 VSA 5830f) is not modelled. */
+  "VT":{name:"Vermont",cond:true,sd:[7650,15300],sdHoh:11450,persExempt:[5300,10600],depExempt:5300,
     adjust:(tax,agi)=> agi>150000 ? Math.max(tax, 0.03*agi) : tax,
     b:{single:[[0,.0335],[50750,.066],[122850,.076],[256300,.0875]],
-       mfj:[[0,.0335],[84700,.066],[204750,.076],[312050,.0875]]}},
+       mfj:[[0,.0335],[84700,.066],[204750,.076],[312050,.0875]],
+       hoh:[[0,.0335],[66200,.066],[171000,.076],[276850,.0875]]}},
   /* VA exemptions — MISSING until now (~$4.50/mo per person): "Multiply the
      sum of exemptions claimed in the 'You,' 'Spouse' and 'Dependents' boxes
      by $930" (2025 Form 760 instructions; the Rev. 10/26 withholding formula
@@ -1267,7 +1320,7 @@ const STATES = {
      sdPhase.startHoh / rateHoh.
    Per-dependent keys, each a number or fn(agi, fi, hoh) giving the amount for
    ONE dependent: depExempt (added to the deduction), depCredit (off the tax,
-   nonrefundable). ded / adjust also receive ctx = {hoh, deps, kids}. */
+   nonrefundable), creditPerDep (added to `credit` before its phase-out). ded / adjust also receive ctx = {hoh, deps, kids}. */
 function stateTaxAnnual(code, annualTaxable, filing, fedAnnual, deps, kids){
   const s=STATES[code]; if(!s || s.none) return 0;
   if(!(annualTaxable>0)) return 0;
@@ -1323,7 +1376,8 @@ function stateTaxAnnual(code, annualTaxable, filing, fedAnnual, deps, kids){
   if(typeof s.adjust==="function") tax=Math.max(0, s.adjust(tax, annualTaxable, fi, inc, ctx));
   if(s.local) tax += inc*s.local;
   if(s.credit){                                            // taxpayer credit (e.g., Utah, Oregon), optional phaseout
-    let cr=(hoh && s.creditHoh!=null) ? s.creditHoh : s.credit[fi];
+    let cr=((hoh && s.creditHoh!=null) ? s.creditHoh : s.credit[fi])
+          + (s.creditPerDep ? nDep*per(s.creditPerDep) : 0);       // grows per dependant, then phases (Utah)
     if(s.creditPhase){
       const th=(hoh && s.creditPhase.thresholdHoh!=null) ? s.creditPhase.thresholdHoh : s.creditPhase.threshold[fi];
       cr=Math.max(0, cr - s.creditPhase.rate*Math.max(0, annualTaxable - th));

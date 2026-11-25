@@ -608,8 +608,43 @@ outside it (barracks do not count), and 30 days or less there.
 | LA | **Fixed.** 2026 deduction 12,838 / 25,676 (RIB 26-019). The box now applies the $50,000 capped exclusion for service outside LA (`exemptCap`), instead of exempting everything. |
 | DC | **Still open, deliberately.** Current DC law decouples (15,000 / 30,000) but OTR's 2026 D-40ES prints 16,100 / 32,200. Change when OTR publishes. |
 
-Remaining knowingly imperfect: DC's deduction; HoH collapsing to single
-everywhere; dependants never counted (exemptions and credits assume none).
+Remaining knowingly imperfect: DC's deduction (DC vs. Congress, unresolved).
+Head of household and dependants are now modelled — see "State dependants and
+head of household (November 2026)".
+
+## State dependants and head of household (November 2026)
+
+The page asks for children under 17 and other dependants (W-4 Step 3), and the
+filing status includes head of household. `stateTaxAnnual` now receives the
+dependant count and the child count, and each state that taxes active-duty pay
+(by default or when stationed there) applies its own rules, from its own form,
+instructions or statute — quoted in the entry's comment, pinned by golden tests
+written as literals. Sources were gathered by three research passes, then each
+figure was re-found in the saved source text before it went in.
+
+**Existing bugs found on the way** (all overstated state tax):
+Kansas had no personal exemption ($9,160 / $18,320 — ~$40-80/mo); Maryland
+had no $3,200 exemption (~$21/mo); Virginia no $930 exemption; West Virginia
+no $2,000 exemption; Nebraska no personal exemption credit ($176); South
+Carolina's 2026 SCIAD phase-out was not applied.
+
+**Year labels** (2026 not published; statute unchanged or latest year used):
+AL dependant bands and head-of-family chart (2025 booklet, not indexed);
+DE $110 (2025); MS $1,500 and HoH 3,400 + 8,000 (2025 / 2026 flowchart);
+NJ $1,500 (2025, statutory); SC dependant $4,930 (TY2025, indexed);
+VT dependant $5,300, HoH 11,450 and Schedule Z (TY2025); OR HoH 4,650
+(2026 estimate); NE (2026 draft forms); ID HoH zero band 9,622 (TY2025);
+MD deduction stays 3,350 / 6,700 (2026 return figure unpublished; the
+withholding guide prints $3,400 single only).
+
+**Deliberately not modelled:** refundable or income-targeted child credits —
+NY Empire State Child Credit, ME dependent exemption credit, VT child tax
+credit, MA Child and Family Tax Credit ($440, under-13s), UT child tax credit
+(five and under), CO / CA / OR / NJ / MD child credits, all EITCs; SC's extra
+exemption for children under 6; NC's child deduction counts only children
+under 17 (the W-4 child count). Exempt-by-default states (AZ, AR, IL, IN, IA,
+KY, MI, MN, MO, MT, NM, ND, OK) do not count dependants or HoH; they matter
+only when the exemption box is unchecked. PA has no exemptions or HoH status.
 
 ## The twelve military-exempt states (November 2026)
 
@@ -708,7 +743,7 @@ verification, ordered by what bites first.
 
 8. ~~Pre-tax vs post-tax "Other monthly deductions".~~ **Done** (Nov 25 2026) — a separate "Pay debt repayment, pre-tax" field: reduces federal and state taxable pay, not FICA, matching the O-3 LES. "Other" stays post-tax.
 9. ~~The basic pay table stores whole dollars where DFAS pays cents.~~ **Done** (Nov 25 2026) — re-read from DFAS to the cent. The comparison found five wrong cells, one material: O-8 over 18 held the over-20 rate, $686/mo high.
-10. Head of household collapses to single in every state (see the state audit).
+10. ~~Head of household collapses to single in every state.~~ **Done** (Nov 25 2026) — see "State dependants and head of household".
 
 **The habit worth keeping.** Every substantive bug fixed in September and
 October 2026 — the pay cap, three special-pay defaults, nine state tax entries —
@@ -728,7 +763,7 @@ day it was typed in.
   arithmetic is identical, because OHA and BAH are both non-taxable housing
   allowances. MIHA is deliberately excluded — it is a one-time move-in payment,
   not monthly, and folding it in would overstate every month of the year.
-- State tax credits (CTC, EITC), itemized deductions, and local income taxes outside Maryland are not modeled.
+- Refundable or income-limited state credits (state child tax credits, EITC), itemized deductions, and local income taxes outside Maryland are not modeled. State dependant exemptions/credits and head-of-household rules are modelled (below).
 - The `XX499 = "UNKNOWN, NA"` placeholder area in the DTMO data is filtered out of the station dropdown.
 
 ## Robustness & security (production hardening)

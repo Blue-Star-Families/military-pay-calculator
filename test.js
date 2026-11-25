@@ -670,6 +670,37 @@ G('State dependants and head of household: second batch (literals from each sour
   eq('WI: each dependant $700', T('WI',40000,'single') - T('WI',40000,'single',1), 700*.044, 0.01);
 })();
 
+G('State dependants and head of household: third batch (literals from each source)');
+(() => {
+  const T = (c, inc, f, d, k) => A.stateTaxAnnual(c, inc, f, 0, d, k);
+  // CT head of household $50,000: exemption 19,000 - 12,000 = 7,000 (over 38,000);
+  // tax 320 + 4.5% x (43,000-16,000) = 1,535; Table E Code B .10 (46,000-74,000).
+  eq('CT head of household $50,000 (TPG-211 Code B)', T('CT',50000,'hoh'), (320 + (43000-16000)*.045)*(1-.10), 0.01);
+  // CT HoH $100,000: no exemption; 3,200 + 5.5% x 20,000 = 4,300; add-back 6 x 40 = 240; credit 0.
+  eq('CT head of household $100,000 (Table C 2% add-back $240)', T('CT',100000,'hoh'), 3200 + 20000*.055 + 240, 0.01);
+  eq('CT head of household $200,000 (Table D: 192,000-200,000 is $160)', T('CT',200000,'hoh'), 7600 + 40000*.06 + 400 + 160, 0.01);
+  // ID head of household: joint zero band 9,622, federal HoH deduction 24,150.
+  eq('ID head of household $60,000', T('ID',60000,'hoh'), (60000-24150-9622)*.053 - 155, 0.01);
+  // NY head of household $60,000: deduction 11,200, one dependant 1,000; schedule 879 + 5.40% over 20,900.
+  eq('NY head of household $60,000, one dependant', T('NY',60000,'hoh',1), 879 + (60000-11200-1000-20900)*.054, 1.5);  // NY prints base tax to the dollar
+  // OH: exemptions per person incl. dependants; $60,000 -> 2,150 each.
+  eq('OH: each dependant is a $2,150 exemption at $60,000', T('OH',60000,'single') - T('OH',60000,'single',1), 2150*.0275, 0.01);
+  // OR: $260 credit per dependant; HoH keeps it to $200,000; Chart J brackets.
+  eq('OR: each dependant is a $260 credit', T('OR',60000,'single') - T('OR',60000,'single',1), 260, 0.01);
+  eq('OR head of household above $100,000 keeps the $260 credit', T('OR',150000,'hoh') - T('OR',150000,'hoh',1), 260, 0.01);
+  eq('OR single above $100,000 loses it', T('OR',150000,'single') - T('OR',150000,'single',1), 0, 0.01);
+  // VT: dependant exemption 5,300; HoH 11,450 and Schedule Z.
+  eq('VT head of household $60,000, one dependant', T('VT',60000,'hoh',1), (60000-11450-5300-5300)*.0335, 0.01);
+  // ME head of household $60,000: 23,550 + 5,300 -> 31,150 taxable at 5.8%.
+  eq('ME head of household $60,000', T('ME',60000,'hoh'), (60000-23550-5300)*.058, 0.01);
+  eq('CO head of household takes the federal 24,150', T('CO',60000,'hoh'), (60000-24150)*.044, 0.01);
+  // UT: credit .06 x (16,100 + 2,167 per dependant), phased 1.3% over 18,696.
+  eq('UT single $30,000, two dependants', T('UT',30000,'single',2),
+     30000*.0445 - Math.max(0, .06*(16100+2*2167) - .013*(30000-18696)), 0.01);
+  eq('UT head of household $60,000', T('UT',60000,'hoh'),
+     60000*.0445 - Math.max(0, .06*24150 - .013*(60000-28045)), 0.01);
+})();
+
 G('State tax: hand-computed golden values');
 // Verified by hand against each state's published 2026 brackets and standard
 // deduction, then cross-checked against the state's official published rates.
