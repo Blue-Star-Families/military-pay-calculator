@@ -224,8 +224,8 @@ const STATES = {
      RSMo 143.174; NM 7-2-5.11; ND 57-38-01.2; OK 511-C). The rates below only
      apply when the box is unchecked. Nine were wrong and are corrected from
      each state's own 2026 publication or statute (sources in NOTES.md). MI
-     exemption left at 5,800: the 2026 5,900 was seen only in a federal payroll
-     bulletin, not from Treasury. */
+     exemption is 5,900 per person for 2026, read from Treasury's own Form 446
+     (2026 withholding guide: "Personal Exemption Amount: $5,900"), Nov 2026. */
   "AZ":{name:"Arizona",exemptDefault:true,flat:.025,sd:[16100,32200]},
   "AR":{name:"Arkansas",exemptDefault:true,sd:[2470,4940],credit:[29,58],
     // Act 1, 2026 1st Ext. Sess.: above $94,700 the low brackets fall away
@@ -404,8 +404,8 @@ const STATES = {
      WAS: 8,350 / 16,700 — under half — and NO personal exemption.
      Brackets, the $5,300 exemption and the deduction phase-out start come from
      MRS "2026 Individual Income Tax Rate Schedules" (revised 20 May 2026) and
-     the 2026 estimated-tax worksheets; maine.gov blocks automated reading, so
-     those were taken from excerpts of the official PDFs — CONFIRM BY HAND.
+     the 2026 Phaseout of Itemized/Standard Deductions worksheet — all read
+     directly from the official PDFs, Nov 25 2026.
      The printed base taxes reproduce exactly (27,400 x 5.8% = 1,589).
      The deduction shrinks above 102,250 / 204,550 by deduction x excess /
      75,000 (150,000 joint), which is the sdPhase key.
@@ -424,7 +424,7 @@ const STATES = {
      collapses to single here. The 4% surtax starts at $1,107,750, far above
      any basic pay. A ballot initiative would cut the rate from 2029; not law. */
   "MA":{name:"Massachusetts",flat:.05,sd:[4400,8800]},
-  "MI":{name:"Michigan",exemptDefault:true,flat:.0425,sd:[5800,11600]},
+  "MI":{name:"Michigan",exemptDefault:true,flat:.0425,sd:[5900,11800]},
   "MN":{name:"Minnesota",exemptDefault:true,sd:[15300,30600],b:{
     single:[[0,.0535],[33310,.068],[109430,.0785],[203150,.0985]],
     mfj:[[0,.0535],[48700,.068],[193480,.0785],[337930,.0985]]}},
@@ -620,8 +620,8 @@ const STATES = {
      without dependants: .06 x 16,100 = 966 and .06 x 32,200 = 1,932, which is
      why these track STD_DED. The 1.3% phase-out rate matches Pub 14.
      Phase-out THRESHOLDS, Nov 2026: 18,696 / 37,392 per the 2026 TC-40
-     instructions, line 15 — stamped DRAFT 10/20/26, re-check when final
-     (2025 final: 18,213 / 36,426). WAS 16,000 / 32,000, which phased the
+     instructions, line 15 — confirmed on the FINAL form (11/24/26), which
+     also gives 28,045 for head of household (2025: 18,213 / 36,426). WAS 16,000 / 32,000, which phased the
      credit out early: ~$34 a year too much tax for every Utah filer above
      the threshold. Pub 14's withholding figures (9,348 / 18,696) are a
      different schedule and must not be used for the return. */

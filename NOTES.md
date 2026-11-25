@@ -39,7 +39,7 @@ Both `index.html` and `bah-data.js` must be deployed together or BAH auto-fill b
 - **BAH** — DoD DTMO `BAH-ASCII-2026` files, parsed into `bah-data.js`.
 - **Federal brackets & standard deduction** — IRS Rev. Proc. 2025-32 (`BRACKETS`, `STD_DED`).
 - **FICA** — Social Security wage base $184,500 (`SS_WAGE_BASE`); Additional Medicare 0.9% over $200,000.
-- **State income tax** — 2026 brackets & standard deductions in the `STATES` object. Originally compiled from the Tax Foundation; **all 20 jurisdictions that tax military pay were re-verified against their own revenue departments in October 2026**, and 9 were wrong (see "Final tally" below). Each verified entry carries its source in a comment. The other 31 (no tax, exempt, or conditional) were not individually re-verified. Active-duty treatment per MyAirForceBenefits "Which states tax my active-duty pay." Each state is one of: `none` (no income tax), `exemptDefault` (fully exempts active-duty pay — box pre-checked), `cond` (taxed if stationed in-state, exempt if stationed elsewhere — taxed by default, note prompts the user to check the exempt box), or plain taxed. Fully-exempt set: AZ, AR, IL, IN, IA, KY, MI, MN, MO, MT, NM, ND, OK. Conditional set: CA, CT, ID, ME, NY, OH, OR, PA, VT. States that only exempt combat/National Guard pay (e.g., AL, KS, LA, NE, NJ, WV, WI) are treated as taxed. State-specific mechanisms the engine models: `fedDeduct` (Alabama deducts federal income tax paid — `stateTaxAnnual` receives the member's annual federal tax), and `credit` / `creditPhase` (taxpayer credits subtracted after tax, e.g., Utah's phasing-out credit, Oregon's exemption credit, Delaware's $110 personal credit), `sdPhase` (a standard deduction that shrinks by a share of income above a threshold — Wisconsin; the intended mechanism for Alabama once its chart is known), and `persExempt` (per-person exemptions taken alongside the deduction — Wisconsin $700, Rhode Island $5,250). All four are opt-in per state; a state without the key is unaffected. Graduated brackets are used for CT, DC, KS, NE, NJ, WI (previously flat approximations).
+- **State income tax** — 2026 brackets & standard deductions in the `STATES` object. Originally compiled from the Tax Foundation; **all 20 jurisdictions that tax military pay were re-verified against their own revenue departments in October 2026**, and 9 were wrong (see "Final tally" below). Each verified entry carries its source in a comment. The other 31 (no tax, exempt, or conditional) were not individually re-verified. Active-duty treatment per MyAirForceBenefits "Which states tax my active-duty pay." Each state is one of: `none` (no income tax), `exemptDefault` (fully exempts active-duty pay — box pre-checked), `cond` (taxed if stationed in-state, exempt if stationed elsewhere — taxed by default, note prompts the user to check the exempt box), or plain taxed. Fully-exempt set: AZ, AR, IL, IN, IA, KY, MI, MN, MO, MT, NM, ND, OK. Conditional set: CA, CT, ID, ME, NY, OH, OR, PA, VT. States that only exempt combat/National Guard pay (e.g., AL, KS, LA, NE, NJ, WV, WI) are treated as taxed. State-specific mechanisms the engine models: `fedDeduct` (Alabama deducts federal income tax — `stateTaxAnnual` receives the member's annual federal tax *owed*, after credits and without extra W-4 withholding, which is a prepayment), and `credit` / `creditPhase` (taxpayer credits subtracted after tax, e.g., Utah's phasing-out credit, Oregon's exemption credit, Delaware's $110 personal credit), `sdPhase` (a standard deduction that shrinks by a share of income above a threshold — Wisconsin; the intended mechanism for Alabama once its chart is known), and `persExempt` (per-person exemptions taken alongside the deduction — Wisconsin $700, Rhode Island $5,250). All four are opt-in per state; a state without the key is unaffected. Graduated brackets are used for CT, DC, KS, NE, NJ, WI (previously flat approximations).
 - **Executive Schedule pay caps** — OPM Salary Table 2026-EX: Level II **$228,000/yr** (O-7–O-10), Level V **$184,900/yr** (O-6). `PAY_CAP` is *derived* as annual ÷ 12, so only the two annual figures (`ES_LEVEL_II`, `ES_LEVEL_V`) are ever edited.
   > ⚠️ An earlier version of this line read "Level II $18,808.20, Level V $15,258.30". Those were the **2025** monthly figures — the exact stale values that clipped correct 2026 pay and were reported by a reviewer in September 2026. Do not copy them back.
 
@@ -283,11 +283,11 @@ Six real responses on the form. What each one turned out to be:
 | Reporter | Report | Verdict |
 | --- | --- | --- |
 | O-3, Knoxville | federal/Medicare "way off", $77 unexplained | **Not a bug.** YTD compared against monthly; the $77 was a pre-tax debt line. Fixed the hint. |
-| O-5, Camp Lejeune | "BAH is incorrect, current BAH 2355" | **Table is almost certainly right.** 2355 is *exactly* our Camp Lejeune **O-4 with-dependants** rate (O-5 is 2553, O-5 without dependants 2016). The number did not come from nowhere — it is a real cell in our own table, one grade down. Needs a question back to her, not a data change. |
-| O-4, Berkeley | scenario B kept her current CONUS COLA; wants per-station special pays | **Real bug, fixed.** COLA now has a per-scenario amount. Every other special pay still follows the member, which is correct — only COLA is paid *for where you are*. |
-| O-5, NSA Mid-South | BAH ~$20 low; $300/mo extra withholding had no field; total off ~$100 | Extra withholding **fixed** (W-4 4c field added). The $20 BAH gap is unexplained — BAH rate protection on a falling rate is the obvious candidate and worth asking about. |
+| O-5, Camp Lejeune | "BAH is incorrect, current BAH 2355" | **Closed — not a bug.** 2355 is *exactly* our Camp Lejeune **O-4 with-dependants** rate. Asked; she confirmed both figures were right and she had misread (Oct 15). |
+| O-4, Berkeley | scenario B kept her current CONUS COLA; wants per-station special pays | **Real bug, fixed.** COLA now has a per-scenario amount. Every other special pay still follows the member, which is correct — only COLA is paid *for where you are*. Re-test requested Nov 5; no reply yet. |
+| O-5, NSA Mid-South (head of household, FL, two children) | BAH ~$20 low; $300/mo extra withholding had no field; total off ~$100 | **Closed.** Her full LES (Nov 6): federal tax was $367/mo high = 2 x $2,200 / 12, the Child Tax Credit — fixed Nov 25 (W-4 Step 3 inputs); federal now matches her LES to the dollar ($1,657). BAH $21 low is rate protection (she agreed); the BAH hint now says so. Left: Social Security $9 and Medicare $3 high — her LES taxes about $147/mo less than basic pay for FICA, cause unknown (not TSP: hers is Roth). Too small to chase without her LES detail. |
 | O-4, Memphis | accurate | — |
-| E-4, Norfolk/Portsmouth | gross monthly wrong by $39 | **Unresolved.** Gross is basic + BAH + BAS, and $39 matches no obvious boundary: the Norfolk E-4 with/without-dependants gap is $522, and the E-4 4-to-6-year step is $156. Needs his three figures. |
+| E-4, Norfolk/Portsmouth | gross monthly wrong by $39 | **Unresolved, needs data.** Gross is basic + BAH + BAS, and $39 matches no obvious boundary: the Norfolk E-4 with/without-dependants gap is $522, and the E-4 4-to-6-year step is $156. Needs his three LES figures (basic, BAH, BAS); the form response left no contact. |
 
 Two patterns worth carrying forward. First, **every "your data is wrong" report
 so far has turned out to be a question about which row applies, not a wrong
@@ -583,10 +583,11 @@ outside it (barracks do not count), and 30 days or less there.
 
 **Still provisional — re-check in December/January:**
 
-- **Maine**: brackets, the $5,300 exemption and the phase-out start were taken
-  from excerpts of the official MRS PDFs, because maine.gov blocks automated
-  reading. Only the $15,700 deduction was read directly (statute). Open
-  `ind_tax_rate_sched_2026_rev.pdf` in a browser and confirm every figure.
+- **Maine**: ~~confirm by hand~~ **confirmed Nov 25 2026** — brackets, the
+  $5,300 exemption, the 15,700 / 31,400 deduction and its phase-out (102,250 /
+  204,550 over 75,000 / 150,000) all read directly from the MRS 2026 rate
+  schedules and phase-out worksheet. (maine.gov refuses plain scripted
+  requests; a browser user agent gets the PDFs.)
 - **Not yet published for 2026**, so the latest published year is used and
   labelled: ID zero band (TY2025 4,811 / 9,622), OH exemptions (TY2025), VT
   deduction and exemption (TY2025), OR deduction and credit (DOR estimates
@@ -602,7 +603,7 @@ outside it (barracks do not count), and 30 days or less there.
 | --- | --- |
 | AL | **Fixed.** Deduction follows the statutory chart (floor 2,500 / 5,000 from $35,500 AGI); $1,500 / $3,000 personal exemption added. |
 | HI | **Fixed.** Brackets confirmed against HRS 235-51; $1,144 personal exemption added. |
-| UT | **Fixed.** Credit phase-out at 18,696 / 37,392 (2026 TC-40 draft — re-check when final). |
+| UT | **Fixed.** Credit phase-out at 18,696 / 37,392 — confirmed on the FINAL 2026 TC-40 (11/24/26). |
 | MT | **Fixed.** 4.7% / 5.65% brackets; exemption requires entering active duty from Montana (box note). |
 | LA | **Fixed.** 2026 deduction 12,838 / 25,676 (RIB 26-019). The box now applies the $50,000 capped exclusion for service outside LA (`exemptCap`), instead of exempting everything. |
 | DC | **Still open, deliberately.** Current DC law decouples (15,000 / 30,000) but OTR's 2026 D-40ES prints 16,100 / 32,200. Change when OTR publishes. |
@@ -625,8 +626,8 @@ IL exemption 2,925 (Comptroller bulletin citing IL-700-T); IA 3.8% (IDR,
 withholding formula); MN graduated 5.35-9.85%, deduction 15,300 / 30,600 (DOR,
 16 Dec 2025); MO graduated to 4.7% (2026 withholding formula); NM graduated
 1.5-5.9% (7-2-7, HB 252); ND 0 / 1.95 / 2.5% (2026 ND-1ES); OK 0-4.5% (HB 2764)
-plus the $1,000 exemption. AZ and IN were right. MI's 2026 exemption (5,900?)
-is unconfirmed from Treasury — left at 5,800. AR's $94,701-97,600 adjustment
+plus the $1,000 exemption. AZ and IN were right. MI's 2026 exemption is
+5,900, confirmed from Treasury's 2026 Form 446 (Nov 25 2026; was 5,800). AR's $94,701-97,600 adjustment
 band is not modelled.
 
 ## Open items at handover (September 21, 2026)

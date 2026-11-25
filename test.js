@@ -565,6 +565,9 @@ G('State tax: hand-computed golden values');
      October 2026. Source: GA DOR "Important Tax Updates", HB 463. */
   eq('GA single $60,000 (flat 4.99%, SD 15,000 — GA DOR, HB 463)',
      A.stateTaxAnnual('GA',60000,'single',0), (60000-15000)*0.0499, 0.01);
+  // MI: literal 5,900 per person, Treasury Form 446 (2026) — was 5,800.
+  eq('MI single $60,000 (4.25%, exemption 5,900 — Form 446 2026)',
+     A.stateTaxAnnual('MI',60000,'single',0), (60000-5900)*0.0425, 0.01);
   eq('GA married $90,000 (SD 30,000)',
      A.stateTaxAnnual('GA',90000,'mfj',0), (90000-30000)*0.0499, 0.01);
   ok('GA is not still on the 2025 rate', A.STATES.GA.flat === 0.0499);
