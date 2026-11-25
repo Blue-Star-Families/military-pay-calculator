@@ -423,6 +423,13 @@ G('Extra federal withholding (W-4 Step 4c)');
   eq('Social Security is unchanged', extra.ss, none.ss, 0.01);
   eq('Medicare is unchanged', extra.medi, none.medi, 0.01);
   eq('state tax is unchanged', extra.stateTax, none.stateTax, 0.01);
+  // Texas has no income tax, so the line above cannot see this. Alabama and
+  // Oregon deduct federal tax OWED; extra withholding must not reach them.
+  ['AL','OR'].forEach(c => {
+    baseline(); const a0 = calcScenario(1800, c, false);
+    baseline(); set('addlFed','300'); const a3 = calcScenario(1800, c, false);
+    eq(c + ': extra withholding does not change state tax', a3.stateTax, a0.stateTax, 0.01);
+  });
   // Must not reduce taxable income — that would be modelling it as a deduction.
   baseline(); set('addlFed','300'); set('filing','mfj');
   const mfj = calcScenario(1800, 'TX', false);

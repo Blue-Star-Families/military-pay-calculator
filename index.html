@@ -316,7 +316,7 @@
         <div style="margin-bottom:12px">
           <label for="bahA" id="bahLabelA">Monthly BAH ($)</label>
           <input type="number" id="bahA" value="1800" min="0" step="1">
-          <div class="hint" id="bahHintA">Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it.</div>
+          <div class="hint" id="bahHintA">Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area\u2019s goes down): enter your LES amount. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area’s goes down): enter your LES amount.</div>
         </div>
         <div>
           <label for="stateA">State of legal residence</label>
@@ -358,7 +358,7 @@
         <div style="margin-bottom:12px">
           <label for="bahB" id="bahLabelB">Monthly BAH ($)</label>
           <input type="number" id="bahB" value="3300" min="0" step="1">
-          <div class="hint" id="bahHintB">Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it.</div>
+          <div class="hint" id="bahHintB">Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area\u2019s goes down): enter your LES amount. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area’s goes down): enter your LES amount.</div>
         </div>
         <div>
           <label for="stateB">State of legal residence</label>
@@ -1363,7 +1363,7 @@ function setLookupMode(scn,mode,focus){
   if(lbl) lbl.textContent = mode==="oha" ? "Monthly OHA — rent + utilities ($)" : "Monthly BAH ($)";
   if(hint) hint.textContent = mode==="oha"
     ? "Rent plus the utility and recurring maintenance allowance, as they appear on your LES. Leave MIHA out — it is a one-time move-in payment, not monthly."
-    : "Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it.";
+    : "Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area\u2019s goes down): enter your LES amount.";
   if(focus){
     if(mode==="zip") $("zip"+scn).focus();
     // Switching to OHA must not leave a CONUS rate sitting under an OHA label —
@@ -1554,7 +1554,10 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   const addlFed = num("addlFed",0);
   const kids = Math.round(num("kids",0,20)), otherDeps = Math.round(num("otherDeps",0,20));
   const depCredit = dependentCredit(kids, otherDeps, memberAnnual, filing);
-  const fedTax = Math.max(0, fedTaxOnAnnual(memberAnnual, filing) - depCredit)/12 + addlFed;
+  // Federal tax owed for the year. Alabama and Oregon deduct this from state
+  // income; extra W-4 withholding is a prepayment, not tax, so it stays out.
+  const fedLiability = Math.max(0, fedTaxOnAnnual(memberAnnual, filing) - depCredit);
+  const fedTax = fedLiability/12 + addlFed;
 
   // FICA — applies even in a combat zone; incl. Additional Medicare Tax
   const ficaWageMonthly = base + spTaxable;
@@ -1570,8 +1573,8 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   if(!st.none){
     /* A capped exclusion (Louisiana): the box removes up to exemptCap of pay,
        not all of it. Everywhere else the box exempts the pay entirely. */
-    if(!stateExempt) stateTax = stateTaxAnnual(stateCode, memberAnnual, filing, fedTax*12)/12;
-    else if(st.exemptCap) stateTax = stateTaxAnnual(stateCode, Math.max(0, memberAnnual-st.exemptCap), filing, fedTax*12)/12;
+    if(!stateExempt) stateTax = stateTaxAnnual(stateCode, memberAnnual, filing, fedLiability)/12;
+    else if(st.exemptCap) stateTax = stateTaxAnnual(stateCode, Math.max(0, memberAnnual-st.exemptCap), filing, fedLiability)/12;
   }
 
   const sgli=num("sgli",0);
