@@ -131,6 +131,7 @@
   .compare-toggle{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--navy);margin-bottom:4px}
   .compare-toggle input{width:auto;flex:none}
   .disclaimer{font-size:12px;color:var(--muted);background:#fff8e6;border:1px solid #ead9a0;border-radius:10px;padding:12px 14px;margin-top:14px}
+  .disclaimer p{margin:0 0 6px}.disclaimer p:last-child{margin:0}
   .hidden{display:none}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -188,28 +189,27 @@
       <svg class="bsf-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01z"/></svg>
       <span class="brandname">Blue Star Families</span>
     </div>
-    <span class="badge">2026 Rates · Effective Jan 1, 2026</span>
+    <span class="badge">2026 Rates · Effective Jan. 1, 2026</span>
     <h1>Military Take-Home Pay Estimator</h1>
-    <p>Estimate a service member's monthly gross and <strong>take-home</strong> pay — basic pay, allowances, special pays, and estimated federal, FICA, and state taxes. Compare two duty stations to see how a move changes the paycheck. Results update as you type.</p>
+    <p>Use this calculator to estimate monthly gross and <strong>take-home</strong> military pay, including basic pay, allowances, special pays and estimated federal, Social Security, Medicare and state taxes. You can also use this calculator to find your BAH rate and compare two duty stations to see how your next PCS may affect your paycheck.</p>
   </div>
 </header>
 
 <main>
   <div class="card">
-    <h2>Service member profile</h2>
-    <p class="sub">These apply to both scenarios below.</p>
-    <p class="scope">Built for <strong>active-duty pay</strong>, including Guard and Reserve members mobilized on Title&nbsp;10 orders (30+ days). Not intended for weekend drill or annual training pay, which is calculated differently.</p>
+    <h2>Service Member Profile</h2>
+    <p class="scope">See your <strong>active-duty military pay</strong>, including pay for National Guard and reserve service members who are mobilized on Title&nbsp;10 orders of 30 days or more. This calculator does not cover weekend drill or annual training pay.</p>
     <div class="grid">
       <div>
-        <label for="grade">Pay grade / rank</label>
+        <label for="grade">Pay Grade / Rank</label>
         <select id="grade"></select>
       </div>
       <div>
-        <label for="yos">Years of service</label>
+        <label for="yos">Years of Service</label>
         <select id="yos"></select>
       </div>
       <div>
-        <label for="filing">Federal filing status</label>
+        <label for="filing">Federal Filing Status</label>
         <select id="filing">
           <option value="single">Single</option>
           <option value="mfj">Married filing jointly</option>
@@ -217,86 +217,86 @@
         </select>
       </div>
       <div>
-        <label for="addlFed">Extra federal withholding ($/mo)</label>
+        <label for="addlFed">Extra Federal Withholding ($ per Month)</label>
         <input type="number" id="addlFed" value="0" min="0" step="1">
-        <div class="hint">Only if you asked for extra to be withheld (W-4 Step 4c). It is folded into the <strong>FEDERAL TAXES</strong> line on your LES, so it is easy to miss — leave this at 0 unless you know you elected it.</div>
+        <div class="hint">Enter an amount only if you asked for extra federal tax to be withheld (Form W-4, Step 4(c)). It’s included in the <strong>federal taxes</strong> line on your LES, so it’s easy to miss. Leave this at 0 unless you know you chose it.</div>
       </div>
       <div>
-        <label for="deps">Dependents (affects BAH)</label>
+        <label for="deps">Dependents (Affects BAH)</label>
         <select id="deps">
           <option value="yes">Has dependents</option>
           <option value="no">No dependents</option>
         </select>
       </div>
       <div>
-        <label for="kids">Children under 17</label>
+        <label for="kids">Children Under 17</label>
         <input type="number" id="kids" value="0" min="0" max="20" step="1">
-        <div class="hint">Child Tax Credit: $2,200 less federal tax a year per child, as claimed on your W-4 in myPay. Count children under 17 on Dec 31.</div>
+        <div class="hint">Child Tax Credit: $2,200 less federal tax a year for each child you claim on your W-4 in myPay. Count children who are under 17 on Dec. 31.</div>
       </div>
       <div>
-        <label for="otherDeps">Other dependents</label>
+        <label for="otherDeps">Other Dependents</label>
         <input type="number" id="otherDeps" value="0" min="0" max="20" step="1">
-        <div class="hint">Older children or relatives you support, as claimed on your W-4: $500 less federal tax a year each.</div>
+        <div class="hint">Older children or relatives you support and claim on your W-4: $500 less federal tax a year for each.</div>
       </div>
       <div>
-        <label for="tsp">TSP — Traditional (% of basic pay)</label>
+        <label for="tsp">TSP, Traditional (% of Basic Pay)</label>
         <input type="number" id="tsp" value="5" min="0" max="100" step="1">
-        <div class="hint">Pre-tax: lowers your taxable income.</div>
+        <div class="hint">Pre-tax. Lowers your taxable income.</div>
       </div>
       <div>
-        <label for="tspRoth">TSP — Roth (% of basic pay)</label>
+        <label for="tspRoth">TSP, Roth (% of Basic Pay)</label>
         <input type="number" id="tspRoth" value="0" min="0" max="100" step="1">
-        <div class="hint">After-tax. You can contribute to both. Your LES has a <strong>separate TSP block</strong> near the bottom — not the Deductions column — showing your Traditional and Roth percentages. Exact labels differ by service.</div>
+        <div class="hint">After-tax. You can contribute to both. On your LES, your traditional and Roth percentages appear in a <strong>separate TSP block</strong> near the bottom, not in the deductions column. Exact labels differ by service.</div>
       </div>
       <div>
-        <label for="sgli">SGLI life insurance</label>
+        <label for="sgli">SGLI Life Insurance</label>
         <select id="sgli">
-          <option value="26">$500,000 coverage — $26.00/mo</option>
-          <option value="21">$400,000 — $21.00/mo</option>
-          <option value="16">$300,000 — $16.00/mo</option>
-          <option value="11">$200,000 — $11.00/mo</option>
-          <option value="6">$100,000 — $6.00/mo</option>
-          <option value="0">Declined — $0</option>
+          <option value="26">$500,000 ($26.00 a month)</option>
+          <option value="21">$400,000 ($21.00)</option>
+          <option value="16">$300,000 ($16.00)</option>
+          <option value="11">$200,000 ($11.00)</option>
+          <option value="6">$100,000 ($6.00)</option>
+          <option value="0">Declined ($0)</option>
         </select>
-        <div class="hint">$0.05 per $1,000 plus $1.00 TSGLI (VA rate, from 1 Jul 2025). On your LES it is the <strong>SGLI</strong> line under Deductions.</div>
+        <div class="hint">Coverage costs $0.05 per $1,000 plus $1.00 TSGLI (VA rate, from July 1, 2025). On your LES it is the <strong>SGLI</strong> line under Deductions.</div>
       </div>
       <div>
-        <label for="other">Other monthly deductions ($)</label>
+        <label for="other">Other Monthly Deductions ($)</label>
         <input type="number" id="other" value="0" min="0" step="1">
-        <div class="hint">Allotments, dental, AFRH, and <strong>debt repayments</strong> (except this year's pay overpayment, which has its own field) — a debt line on your LES is real money out of the paycheck and is the most common reason an estimate reads high.</div>
+        <div class="hint">Allotments, dental, AFRH and <strong>debt repayments</strong>, except a repayment of pay overpaid this year, which has its own field. A debt line on your LES is money out of your paycheck and the most common reason an estimate reads high.</div>
       </div>
       <div>
-        <label for="payDebt">Pay debt repayment, pre-tax ($/mo)</label>
+        <label for="payDebt">Pay Debt Repayment, Pre-Tax ($ per Month)</label>
         <input type="number" id="payDebt" value="0" min="0" step="1">
-        <div class="hint">Only a debt for <strong>pay overpaid earlier this year</strong>: it comes out before federal and state tax (your LES taxable wages drop by it), but not before Social Security and Medicare. Older debts and other collections go under Other.</div>
+        <div class="hint">Only for <strong>pay overpaid earlier this year</strong>. It comes out before federal and state income tax, so the taxable wages on your LES drop by it, but not before Social Security and Medicare. Older debts and other collections go under Other Monthly Deductions.</div>
       </div>
     </div>
     <div class="toggle-row">
       <input type="checkbox" id="combat">
-      <label for="combat">Serving in a designated combat zone (excludes eligible pay from federal income tax)</label>
+      <label for="combat">I’m serving in a designated combat zone. Eligible pay is excluded from federal income tax, but Social Security and Medicare taxes still apply.</label>
     </div>
   </div>
 
   <div class="card">
-    <h2>Special &amp; incentive pays</h2>
-    <p class="sub">Check any that apply and adjust the monthly amount. Defaults are common 2026 maximums; your amount may differ by service and qualification, so the surest figures are the ones on your LES. Rows marked <em style="color:var(--good)">(non-taxable)</em> are excluded from income tax — everything else is taxed.</p>
-    <div class="hint" id="spScnNote" hidden><strong>COLA is paid for where you are</strong>, so it gets its own amount for each scenario. The second box is what you expect at the new station — often $0. Every other pay here follows you.</div>
-    <div class="sp-scn-head" id="spScnHead" hidden><span></span><span></span><span>Current</span><span>New station</span></div>
+    <h2>Special and Incentive Pays</h2>
+    <p class="sub">Check any that apply and adjust the monthly amount. Defaults are typical 2026 amounts, and yours may differ by service and qualification, so the figures on your LES are the most reliable. Rows marked <em style="color:var(--good)">(non-taxable)</em> are excluded from income tax. All other pay is taxed. Hostile fire pay and imminent danger pay can’t be paid in the same month.</p>
+    <div class="hint" id="spScnNote" hidden><strong>COLA depends on where you’re stationed</strong>, so each scenario gets its own amount. The second box is what you expect at the new station, which is often $0. Every other pay here follows you.</div>
+    <div class="sp-scn-head" id="spScnHead" hidden><span></span><span></span><span>Current</span><span>New Station</span></div>
     <div class="specials" id="specials"></div>
   </div>
 
   <div class="card">
     <div class="compare-toggle">
       <input type="checkbox" id="compareOn" checked>
-      <label for="compareOn">Compare two duty stations (a move)</label>
+      <label for="compareOn">Compare Two Duty Stations</label>
     </div>
-    <p class="sub">Enter each location's monthly BAH — or OHA if you are stationed overseas — and the state of legal residence (for taxes). BAS is added automatically.</p>
+    <p class="sub">Enter each location’s monthly BAH, or OHA if you’re stationed overseas, and your state of legal residence for taxes. BAS is added automatically.</p>
     <div class="scenarios">
       <div class="scn a">
         <h3><span class="dot a"></span>Scenario A (current)</h3>
         <div style="margin-bottom:12px">
           <label for="labelA">Label (optional)</label>
-          <input type="text" id="labelA" placeholder="e.g., Fort Bragg, NC">
+          <input type="text" id="labelA" placeholder="e.g., Fort Bragg, North Carolina">
         </div>
         <div style="margin-bottom:12px">
           <div class="lookup-switch" role="group" aria-label="Find housing allowance by">
@@ -306,7 +306,7 @@
           </div>
           <div id="stationWrapA">
             <label for="stationA">Duty station (BAH area)</label>
-            <select id="stationA"><option value="">— choose to auto-fill BAH —</option></select>
+            <select id="stationA"><option value="">Choose a duty station to auto-fill BAH</option></select>
           </div>
           <input type="hidden" id="modeA" value="station">
           <div id="zipWrapA" hidden>
@@ -321,7 +321,7 @@
         <div style="margin-bottom:12px">
           <label for="bahA" id="bahLabelA">Monthly BAH ($)</label>
           <input type="number" id="bahA" value="1800" min="0" step="1">
-          <div class="hint" id="bahHintA">Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area\u2019s goes down): enter your LES amount. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area’s goes down): enter your LES amount.</div>
+          <div class="hint" id="bahHintA">Auto-fills from your duty station or ZIP code, plus your grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area’s rate goes down), so enter the amount from your LES.</div>
         </div>
         <div>
           <label for="stateA">State of legal residence</label>
@@ -348,7 +348,7 @@
           </div>
           <div id="stationWrapB">
             <label for="stationB">Duty station (BAH area)</label>
-            <select id="stationB"><option value="">— choose to auto-fill BAH —</option></select>
+            <select id="stationB"><option value="">Choose a duty station to auto-fill BAH</option></select>
           </div>
           <input type="hidden" id="modeB" value="station">
           <div id="zipWrapB" hidden>
@@ -363,7 +363,7 @@
         <div style="margin-bottom:12px">
           <label for="bahB" id="bahLabelB">Monthly BAH ($)</label>
           <input type="number" id="bahB" value="3300" min="0" step="1">
-          <div class="hint" id="bahHintB">Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area\u2019s goes down): enter your LES amount. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area’s goes down): enter your LES amount.</div>
+          <div class="hint" id="bahHintB">Auto-fills from your duty station or ZIP code, plus your grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area’s rate goes down), so enter the amount from your LES.</div>
         </div>
         <div>
           <label for="stateB">State of legal residence</label>
@@ -374,14 +374,14 @@
           <input type="checkbox" id="exemptB">
           <label for="exemptB">This state exempts my active-duty military pay</label>
         </div>
-        <div class="hint" style="margin-top:10px">Tip: your state of legal residence usually does <em>not</em> change just because you move duty stations (SCRA/MSRRA).</div>
+        <div class="hint" style="margin-top:10px">Tip: Your state of legal residence usually doesn’t change when you move to a new duty station, unless you elect to change it. The Servicemembers Civil Relief Act (SCRA) and the Military Spouses Residency Relief Act (MSRRA) cover this.</div>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <h2>Estimated pay</h2>
-    <p class="sub">Federal income tax is estimated as annual tax liability ÷ 12 using 2026 brackets and the standard deduction — actual paycheck withholding may differ.</p>
+    <h2>Estimated Pay</h2>
+    <p class="sub">Federal income tax is estimated as your annual tax liability divided by 12, using 2026 brackets and the standard deduction. Your actual paycheck withholding may differ.</p>
     <div class="actions">
       <button class="btn" id="printBtn" type="button">Print / Save as PDF</button>
       <button class="btn" id="shareBtn" type="button">Copy shareable link</button>
@@ -390,7 +390,9 @@
     <div class="diff" id="diffBox"></div>
     <p class="sr-only" id="srStatus" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="disclaimer">
-      <strong>Estimate only.</strong> Models 2026 base pay (incl. Executive Schedule caps), BAS, federal tax (including the Child Tax Credit and credit for other dependents), FICA (with the Additional Medicare Tax), and state income tax using real 2026 brackets &amp; standard deductions, and combat-zone exclusion (enlisted &amp; warrant officers fully excluded; commissioned officers capped at max enlisted pay + IDP). BAH auto-fills from official 2026 DoD (DTMO) rates by duty station, grade, and dependents — override anytime. Overseas, OHA replaces BAH and is entered manually, because it reimburses your actual rent up to a ceiling and cannot be derived from grade and location. State tax counts your dependents and head-of-household status in every state that taxes active-duty pay. Refundable or income-limited state credits (such as state child tax credits and earned income credits), itemized deductions, and local taxes outside Maryland are not modeled. Drill and annual-training pay for non-mobilized Guard and Reserve members is not modeled, and some states tax Guard pay differently from active-duty pay. Verify with your finance office / MyPay before making financial decisions.
+      <p><strong>Estimate only.</strong> This tool models 2026 basic pay (including Executive Schedule caps), BAS, federal income tax (including the Child Tax Credit and the credit for other dependents), Social Security and Medicare taxes (including the Additional Medicare Tax), state income tax using 2026 brackets, standard deductions, exemptions for dependents and head-of-household rules, and the combat zone tax exclusion. Enlisted members and warrant officers can exclude all eligible pay. Commissioned officers can exclude pay up to the highest enlisted pay rate plus the hostile fire or imminent danger pay they receive.</p>
+      <p>BAH auto-fills from official 2026 Department of War (DTMO) rates by duty station, grade and dependents, and you can override it. Overseas, OHA replaces BAH and you enter it manually, because OHA reimburses your actual rent up to a ceiling and can’t be calculated from grade and location.</p>
+      <p>Maryland county income tax is included, at the highest county rate (3.20%). The tool doesn’t model local income taxes in other states, refundable or income-limited state credits (such as state child tax credits and earned income credits), itemized deductions, or drill and annual training pay for Guard and Reserve members who aren’t mobilized. Some states also tax Guard pay differently from active-duty pay. Verify with your finance office or myPay before making financial decisions.</p>
     </div>
   </div>
 
@@ -466,7 +468,7 @@
   </div>
 
   <div class="footnote" id="sources"></div>
-  <div class="footnote" style="margin-top:10px"><strong>A Blue Star Families tool.</strong> Independent estimate for planning purposes; not affiliated with or endorsed by the U.S. Department of Defense or DFAS.</div>
+  <div class="footnote" style="margin-top:10px"><strong>A Blue Star Families tool.</strong> This is an independent estimate for planning purposes and isn’t affiliated with or endorsed by the U.S. Department of War or DFAS.</div>
 </main>
 
 <script src="bah-data.js"></script>
@@ -535,21 +537,24 @@ const PAY_CAP = {
   "O-9":ES_LEVEL_II_MONTHLY, "O-10":ES_LEVEL_II_MONTHLY,
   "O-6":ES_LEVEL_V_MONTHLY
 };
-/* Combat-zone (CZTE) monthly exclusion cap for commissioned officers =
-   highest enlisted basic pay + $225 IDP. Derived from the pay table rather
-   than written down, so the yearly rate update carries it automatically —
-   a hardcoded copy is exactly how PAY_CAP went a year stale unnoticed. */
-const IDP_MONTHLY = 225;
+/* Combat-zone (CZTE) monthly exclusion cap for commissioned officers: the
+   highest enlisted basic pay PLUS the hostile fire or imminent danger pay the
+   officer actually received that month (IRS Pub. 3). CZTE_CAP is the first
+   part, derived from the pay table so the yearly rate update carries it; the
+   HFP/IDP part is added in calcScenario from the member's own rows. Until Nov
+   2026 a flat $225 was added whatever was received — wrong once HFP rose to
+   $450 and IDP to $275 on Oct 1, 2026. */
 const CZTE_CAP = Math.max(...Object.keys(PAY)
   .filter(g => g.startsWith("E-"))
-  .flatMap(g => PAY[g].filter(v => v != null))) + IDP_MONTHLY;
-/* Additional Medicare Tax (IRC 3101(b)(2)) — 0.9% on wages above a filing-status
-   threshold. These are statutory, NOT inflation-indexed, so they do not change
-   with the yearly tax update. Single and HoH $200,000; MFJ $250,000.
-   One table, referenced below — the previous code repeated these literals at the
-   call site, which is how two copies of a number drift apart. */
+  .flatMap(g => PAY[g].filter(v => v != null)));
+/* Additional Medicare Tax — 0.9%. The page shows what the LES withholds, and
+   an employer must withhold it on wages over $200,000 for EVERY filer (IRC
+   3102(f)(1)); the filing-status thresholds of 3101(b)(2) — $250,000 joint —
+   only settle up on the tax return. Until Nov 2026 the joint figure was used,
+   so a married O-7+ saw up to ~$21/mo less Medicare than the LES takes
+   (Executive Editor's review, Nov 30 2026). Statutory; not indexed. */
 const ADDL_MEDI_RATE = 0.009;
-const ADDL_MEDI_THRESHOLD = {single:200000, hoh:200000, mfj:250000};
+const ADDL_MEDI_THRESHOLD = {single:200000, hoh:200000, mfj:200000};
 // BAH grade -> column index in bah-data.js arrays (E1..E9,W1..W5,O1E,O2E,O3E,O1..O10)
 const BAH_COL={"E-1 <4mo":0,"E-1":0,"E-2":1,"E-3":2,"E-4":3,"E-5":4,"E-6":5,"E-7":6,"E-8":7,"E-9":8,"W-1":9,"W-2":10,"W-3":11,"W-4":12,"W-5":13,"O-1E":14,"O-2E":15,"O-3E":16,"O-1":17,"O-2":18,"O-3":19,"O-4":20,"O-5":21,"O-6":22,"O-7":23,"O-8":24,"O-9":25,"O-10":26};
 function bahLookup(mha){
@@ -566,8 +571,10 @@ function bahLookup(mha){
 /* Special & incentive pay defaults.
    Every row is a STARTING POINT the member overrides from their LES — the scope
    decision is "what I'm getting now", not "what I could earn". But the field
-   label promises "common 2026 maximums", so a default that is neither common
-   nor a maximum is a lie the user has no way to catch.
+   label says "typical 2026 amounts" (it said "common 2026 maximums" until the
+   Executive Editor's review, Nov 30 2026: HDIP's $150 is the low end of its
+   range and diving's $340 is the enlisted Master Diver top, so "maximum" was
+   not true of every row).
 
    ALL rows are now verified against DoD FMR 7000.14-R Volume 7A:
      seapay   750  Ch 18 para 4.1 — statutory ceiling; also the top cell of the
@@ -575,8 +582,12 @@ function bahLookup(mha){
                    deliberately NOT folded in here.
      flight  1000  Ch 22 Tables 22-6, 22-8, 22-9 — AvIP tops out at $1,000
                    (Army over 10 YAS, Air Force over 12 YAS).
-     hfp      225  Ch 10 paras 2.1.1 and 2.1.2 — HFP flat, IDP prorated daily
-                   to the same monthly ceiling.
+     hfp      450  Hostile fire pay, a flat monthly rate, and
+     idp      275  imminent danger pay, prorated daily — both raised from $225
+                   effective Oct 1, 2026 (ASW(M&RA) memo; war.gov, Oct 1 2026:
+                   "a full monthly rate of $450" and "$275 from $225"). A member
+                   cannot draw both for the same period, so checking one row
+                   clears the other.
      hdip     150  Ch 24 paras 4.3, 5.2, 6.2, 7.3, 8.3, 9.3, 10.3, 11.3
      jump     150  Ch 24 para 3.3.1 (static line)
      halo     225  Ch 24 para 3.3.2 (military freefall)
@@ -599,17 +610,18 @@ function bahLookup(mha){
    look like cross-contamination between two DFAS pages rather than two
    independent slips. */
 const SPECIALS = [
-  ["seapay","Career sea pay",750,true],
-  ["flight","Aviation / flight pay (ACIP)",1000,true],
-  ["hfp","Hostile fire / imminent danger pay",225,true],
-  ["hdip","Hazardous duty incentive pay (flight, demo, etc.)",150,true],
-  ["jump","Parachute (jump) pay",150,true],
-  ["halo","HALO parachute pay",225,true],
-  ["dive","Diving duty pay",340,true],
-  ["sub","Submarine duty pay",950,true],
-  ["hardship","Hardship duty pay",150,true],
-  ["sdap","Special duty assignment pay (SDAP)",750,true],
-  ["fsa","Family separation allowance (FSA)",250,false],
+  ["seapay","Career Sea Pay",750,true],
+  ["flight","Aviation Career Incentive Pay (ACIP)",1000,true],
+  ["hfp","Hostile Fire Pay (HFP)",450,true],
+  ["idp","Imminent Danger Pay (IDP), not with HFP",275,true],
+  ["hdip","Hazardous Duty Incentive Pay (Flight, Demolition and Others)",150,true],
+  ["jump","Parachute (Jump) Pay",150,true],
+  ["halo","HALO Parachute Pay",225,true],
+  ["dive","Diving Duty Pay",340,true],
+  ["sub","Submarine Duty Pay",950,true],
+  ["hardship","Hardship Duty Pay",150,true],
+  ["sdap","Special Duty Assignment Pay (SDAP)",750,true],
+  ["fsa","Family Separation Allowance (FSA)",250,false],
   // COLA is paid on top of BAH in high-cost areas. The two kinds are taxed
   // differently, so they are separate rows rather than one amount.
   // Defaults are 0: the rate varies by location, grade, years and dependents,
@@ -620,9 +632,9 @@ const SPECIALS = [
      old location's cost of living. A tester comparing a move out of Berkeley
      watched her current CONUS COLA follow her to the new station, which is the
      one thing the compare view exists to get right. */
-  ["conuscola","CONUS COLA — high-cost U.S. areas",0,true,true],
+  ["conuscola","CONUS COLA (High-Cost U.S. Areas)",0,true,true],
   ["oconuscola","Overseas COLA (OCONUS)",0,false,true],
-  ["custom","Other special pay (taxable)",0,true]
+  ["custom","Other Special Pay (Taxable)",0,true]
 ];
 
 /* Federal tax year 2026 — IRS Rev. Proc. 2025-32, section 3.01, Tables 1-3.
@@ -731,7 +743,9 @@ const STATES = {
      deduction ("joint, surviving spouse, or head of household ... $11,800"),
      the single exemption credit ($158) and Schedule Z. The exemption credits'
      phase-out starts far above basic pay (2025: $252,203 single). */
-  "CA":{name:"California",cond:true,sd:[5900,11800],sdHoh:11800,credit:[158,316],depCredit:491,b:{
+  "CA":{name:"California",cond:true,
+    condNote:"California taxes your military pay while you’re stationed there. If you’re stationed outside California on permanent change of station (PCS) orders, you’re treated as a nonresident and it isn’t taxed, so check the box.",   // FTB Pub. 1032
+    sd:[5900,11800],sdHoh:11800,credit:[158,316],depCredit:491,b:{
     hoh:[[0,.01],[22927,.02],[54316,.04],[70018,.06],[86654,.08],[102356,.093],[522385,.103],[626864,.113],[1000000,.123],[1044771,.133]],
     single:[[0,.01],[11456,.02],[27157,.04],[42861,.06],[59498,.08],[75197,.093],[384109,.103],[460927,.113],[768213,.123],[1000000,.133]],
     mfj:[[0,.01],[22912,.02],[54314,.04],[85722,.06],[118996,.08],[150394,.093],[768218,.103],[921854,.113],[1000000,.123],[1536426,.133]]}},
@@ -1554,7 +1568,7 @@ function setLookupMode(scn,mode,focus){
   if(lbl) lbl.textContent = mode==="oha" ? "Monthly OHA — rent + utilities ($)" : "Monthly BAH ($)";
   if(hint) hint.textContent = mode==="oha"
     ? "Rent plus the utility and recurring maintenance allowance, as they appear on your LES. Leave MIHA out — it is a one-time move-in payment, not monthly."
-    : "Auto-fills from your duty station or ZIP, plus grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area\u2019s goes down): enter your LES amount.";
+    : "Auto-fills from your duty station or ZIP code, plus your grade and dependents. You can override it. If your LES shows more, you may have rate protection (you keep an older, higher rate when your area\u2019s rate goes down), so enter the amount from your LES.";
   if(focus){
     if(mode==="zip") $("zip"+scn).focus();
     // Switching to OHA must not leave a CONUS rate sitting under an OHA label —
@@ -1593,10 +1607,15 @@ const spWrap=$("specials");
 SPECIALS.forEach(([key,label,amt,tax,perScn])=>{
   const row=document.createElement("div");row.className="sp-row";
   row.innerHTML='<input type="checkbox" id="sp_'+key+'">'+
-    '<label for="sp_'+key+'">'+label+(tax?"":' <em style="color:var(--good)">(non-taxable)</em>')+'</label>'+
+    '<label for="sp_'+key+'">'+label+(tax?"":' <em style="color:var(--good)">(Non-Taxable)</em>')+'</label>'+
     '<input type="number" id="spamt_'+key+'" value="'+amt+'" min="0" step="1" aria-label="'+esc(label)+(perScn?' monthly amount at the current station, in dollars':' monthly amount in dollars')+'">'+
     (perScn?'<input type="number" class="sp-b" id="spamtB_'+key+'" value="0" min="0" step="1" hidden aria-label="'+esc(label)+' monthly amount at the new station, in dollars">':'');
   spWrap.appendChild(row);
+});
+// Hostile fire and imminent danger pay are never paid together: checking one clears the other.
+[["hfp","idp"],["idp","hfp"]].forEach(([a,b])=>{
+  const ea=$("sp_"+a), eb=$("sp_"+b);
+  if(ea && eb) ea.addEventListener("change",()=>{ if(ea.checked && eb.checked){ eb.checked=false; calculate(); } });
 });
 /* The per-scenario amounts are meaningless until there is a second scenario to
    compare against, so they stay hidden until the compare switch is on. */
@@ -1617,14 +1636,14 @@ function stateNote(code){
   if(s.exemptDefault && s.exemptNote) return s.exemptNote;
   if(s.exemptDefault) return "Fully exempts active-duty military pay (box pre-checked).";
   if(s.cond && s.condNote) return s.condNote;
-  if(s.exemptCap) return "Taxes active-duty military pay. Stationed outside "+s.name+" for 120+ days in a row? Check the box: up to $"+s.exemptCap.toLocaleString("en-US")+" of that pay is excluded.";
-  if(s.cond) return "Taxed if stationed in "+s.name+"; exempt if stationed elsewhere — check the box if you're stationed outside "+s.name+".";
+  if(s.exemptCap) return s.name+" taxes active-duty military pay. If you’re stationed outside "+s.name+" for 120 or more days in a row, check the box: up to $"+s.exemptCap.toLocaleString("en-US")+" of that pay is excluded.";
+  if(s.cond) return s.name+" taxes your military pay while you’re stationed there and exempts it when you’re stationed elsewhere. Check the box if you’re stationed outside "+s.name+".";
   /* Maryland is the only state here with a local add-on, and we apply 3.20% —
      which is the *highest* county rate, not the average. Calling it "avg." was
      wrong: 2026 county rates run from 2.25% up to 3.20%, so this is a
      deliberately conservative figure, and the label now says so. A member in a
      lower-rate county will take home slightly more than the estimate. */
-  return "Taxes active-duty military pay (2026 brackets applied)"+(s.local?", plus local county tax at the highest rate (3.20%) — your county may be lower.":". Check the box only if you qualify for an exemption.");
+  return s.name+" taxes active-duty military pay (2026 brackets applied)"+(s.local?", plus county income tax at the highest county rate (3.20%). Your county’s rate may be lower.":". Check the box only if you qualify for an exemption.");
 }
 function syncStateNote(sid,eid,nid){
   const code=$(sid).value;
@@ -1699,12 +1718,17 @@ function calcScenario(bah, stateCode, stateExempt, scn){
      member moving out of a high-COLA area should be able to say "none there". */
   const useB = scn==="B";
   let spTaxable=0, spNontax=0, spList=[];
+  // HFP and IDP cannot be paid for the same period; a crafted link with both
+  // checked counts hostile fire pay only.
+  const bothHazard = $("sp_hfp") && $("sp_idp") && $("sp_hfp").checked && $("sp_idp").checked;
+  let hazardPay=0;
   SPECIALS.forEach(([key,label,,tax,perScn])=>{
+    if(key==="idp" && bothHazard) return;
     if($("sp_"+key).checked){
       const bId="spamtB_"+key;
       const id=(useB && perScn && $(bId)) ? bId : "spamt_"+key;
       const amt=num(id,0);
-      if(amt>0){ spList.push([label,amt]); tax?spTaxable+=amt:spNontax+=amt; }
+      if(amt>0){ spList.push([label,amt]); tax?spTaxable+=amt:spNontax+=amt; if(key==="hfp"||key==="idp") hazardPay+=amt; }
     }
   });
 
@@ -1734,7 +1758,7 @@ function calcScenario(bah, stateCode, stateExempt, scn){
   // commissioned officers capped at max enlisted pay + IDP
   if(combat){
     memberTaxMonthly = grade.startsWith("O")
-      ? Math.max(0, memberTaxMonthly - CZTE_CAP)
+      ? Math.max(0, memberTaxMonthly - (CZTE_CAP + hazardPay))
       : 0;
   }
   const memberAnnual = memberTaxMonthly*12;
@@ -1799,28 +1823,28 @@ function renderScenario(r,label,cls){
   let sp="";
   r.spList.forEach(([l,a])=>{sp+='<div class="line sub-line"><span>'+esc(l)+'</span><span class="v">'+money(a)+'</span></div>';});
   return '<div class="res-card">'+
-    '<div class="res-head '+cls+'"><div class="lbl">'+label+' — monthly take-home</div>'+
-      '<div class="amt">'+money(r.takeHome)+'</div><div class="yr">'+money(r.takeHome*12)+' / year</div></div>'+
+    '<div class="res-head '+cls+'"><div class="lbl">'+label+': monthly take-home</div>'+
+      '<div class="amt">'+money(r.takeHome)+'</div><div class="yr">'+money(r.takeHome*12)+' a year</div></div>'+
     '<div class="res-body">'+
-      '<div class="line"><span>Basic pay</span><span class="v">'+money(r.base)+'</span></div>'+
-      '<div class="line"><span>BAH / OHA (housing)</span><span class="v">'+money(r.bah)+'</span></div>'+
-      '<div class="line"><span>BAS (subsistence)</span><span class="v">'+money(r.bas)+'</span></div>'+
+      '<div class="line"><span>Basic Pay</span><span class="v">'+money(r.base)+'</span></div>'+
+      '<div class="line"><span>BAH / OHA (Housing)</span><span class="v">'+money(r.bah)+'</span></div>'+
+      '<div class="line"><span>BAS (Subsistence)</span><span class="v">'+money(r.bas)+'</span></div>'+
       sp+
-      '<div class="line gross"><span>Gross monthly pay</span><span class="v">'+money(r.gross)+'</span></div>'+
-      '<div class="line neg"><span>Federal income tax'+(r.combat?" (combat-excluded)":"")+(r.depCredit>0&&!r.combat?" (after child/dependent credit)":"")+'</span><span class="v">−'+money(r.fedTax)+'</span></div>'+
+      '<div class="line gross"><span>Gross Monthly Pay</span><span class="v">'+money(r.gross)+'</span></div>'+
+      '<div class="line neg"><span>Federal Income Tax'+(r.combat?" (Combat-Excluded)":"")+(r.depCredit>0&&!r.combat?" (After Child and Dependent Credits)":"")+'</span><span class="v">−'+money(r.fedTax)+'</span></div>'+
       '<div class="line neg"><span>Social Security (6.2%)</span><span class="v">−'+money(r.ss)+'</span></div>'+
       '<div class="line neg"><span>Medicare (1.45%)</span><span class="v">−'+money(r.medi)+'</span></div>'+
-      '<div class="line neg"><span>State tax — '+stName+'</span><span class="v">−'+money(r.stateTax)+'</span></div>'+
-      (r.tspTrad>0?'<div class="line neg"><span>TSP — Traditional</span><span class="v">−'+money(r.tspTrad)+'</span></div>':'')+
-      (r.tspRoth>0?'<div class="line neg"><span>TSP — Roth</span><span class="v">−'+money(r.tspRoth)+'</span></div>':'')+
-      ((r.tspTrad<=0&&r.tspRoth<=0)?'<div class="line neg"><span>TSP contribution</span><span class="v">−'+money(0)+'</span></div>':'')+
+      '<div class="line neg"><span>State Tax ('+stName+')</span><span class="v">−'+money(r.stateTax)+'</span></div>'+
+      (r.tspTrad>0?'<div class="line neg"><span>TSP (Traditional)</span><span class="v">−'+money(r.tspTrad)+'</span></div>':'')+
+      (r.tspRoth>0?'<div class="line neg"><span>TSP (Roth)</span><span class="v">−'+money(r.tspRoth)+'</span></div>':'')+
+      ((r.tspTrad<=0&&r.tspRoth<=0)?'<div class="line neg"><span>TSP Contribution</span><span class="v">−'+money(0)+'</span></div>':'')+
       '<div class="line neg"><span>SGLI</span><span class="v">−'+money2(r.sgli)+'</span></div>'+
-      (r.payDebt>0?'<div class="line neg"><span>Pay debt (pre-tax)</span><span class="v">−'+money2(r.payDebt)+'</span></div>':'')+
-      '<div class="line neg"><span>Other deductions</span><span class="v">−'+money(r.other)+'</span></div>'+
-      '<div class="line total"><span>Estimated take-home</span><span class="v">'+money(r.takeHome)+'</span></div>'+
+      (r.payDebt>0?'<div class="line neg"><span>Pay Debt (Pre-Tax)</span><span class="v">−'+money2(r.payDebt)+'</span></div>':'')+
+      '<div class="line neg"><span>Other Deductions</span><span class="v">−'+money(r.other)+'</span></div>'+
+      '<div class="line total"><span>Estimated Take-Home</span><span class="v">'+money(r.takeHome)+'</span></div>'+
       '<div class="metrics">'+
         '<div class="metric"><div class="m-l">Effective tax rate</div><div class="m-v">'+pct(r.effRate)+'</div></div>'+
-        '<div class="metric"><div class="m-l">Take-home % of gross</div><div class="m-v">'+pct(r.keepPct)+'</div></div>'+
+        '<div class="metric"><div class="m-l">Take-home share of gross pay</div><div class="m-v">'+pct(r.keepPct)+'</div></div>'+
       '</div>'+
     '</div></div>';
 }
@@ -1854,9 +1878,9 @@ function calculate(){
     const d=rB.takeHome-rA.takeHome;
     const up=d>=0;
     $("diffBox").style.display="block";
-    $("diffBox").innerHTML='<div class="lbl">Change in monthly take-home pay (B vs A)</div>'+
-      '<div class="big '+(up?'up':'down')+'">'+(up?'+':'−')+money(Math.abs(d))+' / mo</div>'+
-      '<div class="annual">'+(up?'+':'−')+money(Math.abs(d)*12)+' per year</div>';
+    $("diffBox").innerHTML='<div class="lbl">Change in monthly take-home pay (Scenario B vs. Scenario A)</div>'+
+      '<div class="big '+(up?'up':'down')+'">'+(up?'+':'−')+money(Math.abs(d))+' a month</div>'+
+      '<div class="annual">'+(up?'+':'−')+money(Math.abs(d)*12)+' a year</div>';
     announce(rA,rB);
   } else {
     if($("results").classList) $("results").classList.toggle("single",true);
@@ -1943,7 +1967,7 @@ $("shareBtn").addEventListener("click",()=>{
   }
 });
 
-$("sources").innerHTML='<strong>Data sources (2026):</strong> Basic pay — DFAS / FY2026 NDAA (3.8% raise, eff. 1 Jan 2026). BAS — DFAS ($476.95 enlisted / $328.48 officer). Federal brackets &amp; standard deduction — IRS Rev. Proc. 2025-32 (via Tax Foundation). Child Tax Credit $2,200 per child under 17 — Rev. Proc. 2025-32 and 2026 Form W-4, Step 3. FICA — Social Security wage base $184,500; Additional Medicare Tax 0.9% over $200,000. BAH — official 2026 DoD DTMO rate tables (all locations, all pay grades). State income tax — 2026 brackets &amp; standard deductions (Tax Foundation). Verify your state\'s exact military-pay rules.';
+$("sources").innerHTML='<strong>Data sources (2026):</strong> Basic pay: DFAS 2026 basic pay tables (3.8% raise, effective Jan. 1, 2026). BAS: DFAS ($476.95 for enlisted members, $328.48 for officers). Federal brackets, standard deduction and Child Tax Credit: IRS Rev. Proc. 2025-32 and the 2026 Form W-4. FICA: Social Security wage base of $184,500, plus the 0.9% Additional Medicare Tax withheld on wages over $200,000. Special pays: DoD Financial Management Regulation, Volume 7A, with hostile fire and imminent danger pay as raised Oct. 1, 2026. BAH: official 2026 DTMO rate tables for all locations and pay grades. State income tax: 2026 brackets, deductions and exemptions from each state’s own revenue department. Verify your state’s exact military pay rules.';
 
 function syncFeedbackDefaults(){
   const gradeEl=$("feedbackGrade");

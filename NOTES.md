@@ -38,7 +38,8 @@ Both `index.html` and `bah-data.js` must be deployed together or BAH auto-fill b
 - **BAS** — DFAS: $476.95 enlisted / $328.48 officer (`BAS_ENL` / `BAS_OFF`).
 - **BAH** — DoD DTMO `BAH-ASCII-2026` files, parsed into `bah-data.js`.
 - **Federal brackets & standard deduction** — IRS Rev. Proc. 2025-32 (`BRACKETS`, `STD_DED`).
-- **FICA** — Social Security wage base $184,500 (`SS_WAGE_BASE`); Additional Medicare 0.9% over $200,000.
+- **FICA** — Social Security wage base $184,500 (`SS_WAGE_BASE`); Additional Medicare 0.9% **withheld** over $200,000 for every filer (IRC 3102(f)) — the LES figure; the $250,000 joint threshold only settles on the return.
+- **Hostile fire / imminent danger pay** — $450 and $275 a month from Oct 1, 2026 (ASW(M&RA) memo; war.gov). Separate rows; never both. The officer combat-zone cap is the top enlisted rate plus the HFP/IDP actually received (IRS Pub. 3).
 - **State income tax** — 2026 brackets & standard deductions in the `STATES` object. Originally compiled from the Tax Foundation; **all 20 jurisdictions that tax military pay were re-verified against their own revenue departments in October 2026**, and 9 were wrong (see "Final tally" below). Each verified entry carries its source in a comment. The other 31 (no tax, exempt, or conditional) were not individually re-verified. Active-duty treatment per MyAirForceBenefits "Which states tax my active-duty pay." Each state is one of: `none` (no income tax), `exemptDefault` (fully exempts active-duty pay — box pre-checked), `cond` (taxed if stationed in-state, exempt if stationed elsewhere — taxed by default, note prompts the user to check the exempt box), or plain taxed. Fully-exempt set: AZ, AR, IL, IN, IA, KY, MI, MN, MO, MT, NM, ND, OK. Conditional set: CA, CT, ID, ME, NY, OH, OR, PA, VT. States that only exempt combat/National Guard pay (e.g., AL, KS, LA, NE, NJ, WV, WI) are treated as taxed. State-specific mechanisms the engine models: `fedDeduct` (Alabama deducts federal income tax — `stateTaxAnnual` receives the member's annual federal tax *owed*, after credits and without extra W-4 withholding, which is a prepayment), and `credit` / `creditPhase` (taxpayer credits subtracted after tax, e.g., Utah's phasing-out credit, Oregon's exemption credit, Delaware's $110 personal credit), `sdPhase` (a standard deduction that shrinks by a share of income above a threshold — Wisconsin; the intended mechanism for Alabama once its chart is known), and `persExempt` (per-person exemptions taken alongside the deduction — Wisconsin $700, Rhode Island $5,250). All four are opt-in per state; a state without the key is unaffected. Graduated brackets are used for CT, DC, KS, NE, NJ, WI (previously flat approximations).
 - **Executive Schedule pay caps** — OPM Salary Table 2026-EX: Level II $228,000/yr (O-7–O-10), Level V $184,900/yr (O-6). `PAY_CAP` uses **DFAS's monthly figures** from the notes to its officer table: **$18,999.90** and **$15,408.30** (`ES_LEVEL_II_MONTHLY`, `ES_LEVEL_V_MONTHLY`) — a few cents under annual ÷ 12.
   > ⚠️ An earlier version of this line read "Level II $18,808.20, Level V $15,258.30". Those were the **2025** monthly figures — the exact stale values that clipped correct 2026 pay and were reported by a reviewer in September 2026. Do not copy them back.
@@ -611,6 +612,21 @@ outside it (barracks do not count), and 30 days or less there.
 Remaining knowingly imperfect: DC's deduction (DC vs. Congress, unresolved).
 Head of household and dependants are now modelled — see "State dependants and
 head of household (November 2026)".
+
+## Executive Editor review (November 30, 2026)
+
+Brittany Crocker's copy edits ("Calculator Copy Edit", Google Doc) applied
+throughout: title-case labels and line items, plainer helper text, "a year" /
+"a month", the SCRA/MSRRA tip, Department of War naming, and the disclaimer
+rewritten (it now says plainly that Maryland county tax is included and other
+local taxes are not). Her three accuracy notes, each checked at the source:
+HFP/IDP raised Oct 1 2026 (war.gov) — fixed, with HFP and IDP split; "common
+2026 maximums" was not true of every default — now "typical 2026 amounts";
+Additional Medicare is withheld over $200,000 for all filers — fixed. Her
+"[unverified]" flags on sea, jump, HALO, submarine and FSA defaults are
+answered by the FMR 7A audit above. California's note now names PCS orders
+(FTB Pub. 1032). Also found and fixed: the Nov 25 BAH-hint edit had doubled
+the sentence and printed a literal "\u2019"; a DOM test now guards both.
 
 ## State dependants and head of household (November 2026)
 

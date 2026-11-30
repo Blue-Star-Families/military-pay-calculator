@@ -43,7 +43,7 @@ function boot(opts) {
     if (!store[id]) store[id] = {
       id, value: '', checked: false, disabled: false,
       type: (id.startsWith('sp_') || CHECKBOXES.includes(id)) ? 'checkbox' : 'text',
-      options: [{ textContent: '— choose to auto-fill BAH —' }],
+      options: [{ textContent: 'Choose a duty station to auto-fill BAH' }],
       style: {}, classList: { toggle() {} }, hidden: false,
       addEventListener(ev, cb) { (handlers[id] = handlers[id] || []).push(cb); },
       appendChild(o) { (opted[id] = opted[id] || []).push(o.value); },
@@ -177,14 +177,14 @@ eq('Exec Schedule Level II cap (DFAS 2026: $18,999.90/mo)', PAY_CAP['O-10'], 189
 eq('Exec Schedule Level V cap (DFAS 2026: $15,408.30/mo)', PAY_CAP['O-6'], 15408.30, 0.001);
 ok('Level II cap is above the 2025 figure', PAY_CAP['O-10'] > 18808.20);
 ok('Level V cap is above the 2025 figure', PAY_CAP['O-6'] > 15258.30);
-// Derived, not transcribed: highest enlisted basic pay + $225 IDP.
+// Derived, not transcribed: the highest enlisted basic pay. The HFP/IDP the
+// officer actually receives is added per scenario (IRS Pub. 3).
 (() => {
   const maxEnlisted = Math.max(...Object.keys(PAY)
     .filter(g => g.startsWith('E-'))
     .flatMap(g => PAY[g].filter(v => v != null)));
-  eq('CZTE officer cap', CZTE_CAP, maxEnlisted + 225, 0.01);
-  ok('CZTE cap tracks the pay table, not a written-down number',
-     CZTE_CAP > maxEnlisted);
+  eq('CZTE officer cap base = highest enlisted pay (DFAS E-9 over 38: 10,729.20)', CZTE_CAP, maxEnlisted, 0.001);
+  eq('which is 10,729.20 in 2026', CZTE_CAP, 10729.20, 0.001);
 })();
 ok('7 federal brackets per status',
   ['single','mfj','hoh'].every(f => BRACKETS[f].length === 7));
@@ -218,7 +218,8 @@ ok('brackets strictly increasing', Object.values(BRACKETS).every(br => {
 // Additional Medicare Tax thresholds are statutory (IRC 3101(b)(2)), not indexed.
 eq('Addl Medicare threshold single', ADDL_MEDI_THRESHOLD.single, 200000, 0);
 eq('Addl Medicare threshold HoH',    ADDL_MEDI_THRESHOLD.hoh,    200000, 0);
-eq('Addl Medicare threshold MFJ',    ADDL_MEDI_THRESHOLD.mfj,    250000, 0);
+// Withholding (IRC 3102(f)): $200,000 for every filer; the LES shows withholding.
+eq('Addl Medicare withheld over $200,000 for MFJ too', ADDL_MEDI_THRESHOLD.mfj, 200000, 0);
 eq('Addl Medicare rate',             ADDL_MEDI_RATE,             0.009,  1e-12);
 
 G('Basic pay table');
@@ -330,8 +331,9 @@ ok('social security capped at wage base',
 ok('Additional Medicare applies over threshold (single)',
   calcScenario(3000,'TX',true).medi > basicPay('O-10',20)*0.0145 + 0.01);
 baseline(); set('grade','O-10'); set('yos','20'); set('filing','mfj');
-ok('Additional Medicare not applied below MFJ threshold',
-  Math.abs(calcScenario(3000,'TX',true).medi - basicPay('O-10',20)*0.0145) < 0.01);
+// Withheld over $200,000 for married filers too (IRC 3102(f)) — the LES figure.
+ok('Additional Medicare withheld over $200,000 for MFJ as well',
+  calcScenario(3000,'TX',true).medi > basicPay('O-10',20)*0.0145 + 0.01);
 baseline(); chk('combat', true);
 ok('combat zone: enlisted federal tax = 0', calcScenario(1800,'VA',false).fedTax === 0);
 ok('combat zone: FICA still charged', calcScenario(1800,'VA',false).ss > 0);
@@ -521,6 +523,37 @@ G('Pre-tax pay debt');
      none.takeHome - debt.takeHome, 120.53 - (none.fedTax - debt.fedTax) - (none.stateTax - debt.stateTax), 0.01);
   eq('gross is unchanged', debt.gross, none.gross, 0.001);
   set('payDebt','-50'); eq('negative clamps to 0', calcScenario(2500,'VA',false).takeHome, none.takeHome, 0.001);
+  baseline();
+})();
+
+G('Hostile fire and imminent danger pay (raised Oct 1, 2026)');
+(() => {
+  const sp = Object.fromEntries(SPECIALS.map(r => [r[0], r]));
+  eq('HFP default $450 (war.gov, Oct 1 2026)', sp.hfp[2], 450, 0);
+  eq('IDP default $275', sp.idp[2], 275, 0);
+  // Never both: a crafted link with both checked counts HFP only.
+  baseline(); chk('sp_hfp', true); set('spamt_hfp','450');
+  const hfp = calcScenario(1800,'TX',false);
+  chk('sp_idp', true); set('spamt_idp','275');
+  const both = calcScenario(1800,'TX',false);
+  eq('both checked: gross counts HFP only', both.gross, hfp.gross, 0.001);
+  // Officer combat-zone cap = highest enlisted pay + HFP/IDP received.
+  baseline(); set('grade','O-5'); set('yos','12'); chk('combat', true);
+  const noHaz = calcScenario(2500,'TX',false);
+  chk('sp_hfp', true); set('spamt_hfp','450');
+  const withHfp = calcScenario(2500,'TX',false);
+  eq('officer: HFP raises the excluded amount by exactly HFP (federal unchanged)', withHfp.fedTax, noHaz.fedTax, 0.01);
+  baseline();
+})();
+
+G('Additional Medicare Tax is withheld over $200,000 for every filer');
+(() => {
+  baseline(); set('grade','O-10'); set('yos','17'); set('filing','mfj'); set('tsp','0');
+  chk('sp_flight', true); set('spamt_flight','1000');
+  const r = calcScenario(3000,'TX',false);
+  const wages = (r.base + 1000)*12;
+  ok('this case is over $200,000 of wages', wages > 200000);
+  eq('married: 0.9% over $200,000 is withheld, as on the LES', r.medi, (r.base+1000)*0.0145 + (wages-200000)*0.009/12, 0.01);
   baseline();
 })();
 
@@ -768,7 +801,7 @@ G('State tax: hand-computed golden values');
   // MD: the local add-on is the highest county rate, not an average. The state
   // note must not claim otherwise — that wording was wrong for a year.
   ok('MD note does not call the local rate an average',
-     !/avg\./i.test(A.stateNote('MD')) && /highest rate/i.test(A.stateNote('MD')));
+     !/avg\./i.test(A.stateNote('MD')) && /highest county rate/i.test(A.stateNote('MD')));
 
   // CO verified Oct 2026: flat 4.40%, and because Colorado starts from federal
   // taxable income its deduction must track STD_DED rather than drift from it.
@@ -1185,7 +1218,8 @@ G('Special and incentive pays');
   const CITED = {
     seapay:   [750,  'FMR 7A Ch 18 para 4.1 — statutory ceiling and Navy table max'],
     flight:   [1000, 'FMR 7A Ch 22 Tables 22-6/22-8/22-9 — AvIP ceiling'],
-    hfp:      [225,  'FMR 7A Ch 10 paras 2.1.1 and 2.1.2'],
+    hfp:      [450,  'ASW(M&RA) memo eff. Oct 1 2026 (war.gov): HFP "full monthly rate of $450"'],
+    idp:      [275,  'same memo: IDP "$275 from $225 monthly"'],
     hdip:     [150,  'FMR 7A Ch 24 paras 4.3, 5.2, 6.2, 7.3'],
     jump:     [150,  'FMR 7A Ch 24 para 3.3.1 static line'],
     halo:     [225,  'FMR 7A Ch 24 para 3.3.2 military freefall'],

@@ -249,9 +249,20 @@ setTimeout(() => {
   ok('higher TSP reduces take-home', tsp15 < tsp0);
   $('tsp').value = '5'; fire($('tsp'), 'input');
 
+  G('Page text has no raw escapes or doubled hints');
+  { const vis = d.body.cloneNode(true); vis.querySelectorAll('script,style').forEach(n => n.remove());
+    ok('no literal \\u escape shows in the page', !/\\u[0-9a-fA-F]{4}/.test(vis.textContent)); }
+  ok('BAH hint mentions rate protection exactly once',
+     ($('bahHintA').textContent.match(/rate protection/g) || []).length === 1);
+  ok('HFP and IDP are separate rows', !!$('sp_hfp') && !!$('sp_idp'));
+  $('sp_hfp').checked = true; fire($('sp_hfp'), 'change');
+  $('sp_idp').checked = true; fire($('sp_idp'), 'change');
+  ok('checking IDP clears HFP (never both)', $('sp_idp').checked && !$('sp_hfp').checked);
+  $('sp_idp').checked = false; fire($('sp_idp'), 'change');
+
   G('Combat zone');
   $('combat').checked = true; fire($('combat'), 'input');
-  ok('combat exclusion labelled in the breakdown', /combat-excluded/.test(cards()[0].textContent));
+  ok('combat exclusion labelled in the breakdown', /Combat-Excluded/.test(cards()[0].textContent));
   $('combat').checked = false; fire($('combat'), 'input');
 
   G('State selection updates guidance and exemption');
@@ -668,7 +679,7 @@ function directEmbed() {
   const fire = (el, ev) => el.dispatchEvent(new hw.Event(ev || 'input', { bubbles: true }));
   const fed = () => {
     const l = [...sr.querySelectorAll('#results .line.neg')]
-      .find(x => x.textContent.includes('Federal income tax'));
+      .find(x => x.textContent.includes('Federal Income Tax'));
     return l ? Number(l.querySelector('.v').textContent.replace(/[^0-9.]/g, '')) : NaN;
   };
   g('grade').value = 'O-5'; fire(g('grade'), 'change');

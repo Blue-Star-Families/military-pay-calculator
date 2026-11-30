@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-const m = html.match(/class="badge">(\d{4}) Rates · Effective Jan 1, (\d{4})</);
+const m = html.match(/class="badge">(\d{4}) Rates · Effective Jan\.? 1, (\d{4})</);
 if (!m || m[1] !== m[2]) {
   console.error('Could not read a consistent data year from the badge in index.html.');
   process.exit(2);
