@@ -13,6 +13,8 @@
  * with ours. Inside a shadow root neither leaks either way. Inherited
  * properties still come through, so the calculator takes the site's font.
  *
+ * The title banner (<header>) is left out: the host page has its own.
+ *
  * Host page (see embed-direct-snippet.html):
  *   <div id="bsf-pay-calculator"></div>
  *   <script src=".../bah-data.js"></script>
@@ -52,7 +54,13 @@ function buildEmbed(html) {
          '\n.bsf-calc{font-family:inherit}' +
          '\nh1,h2,h3,.brandname{font-family:inherit}\n';
 
-  const markup = between(html, '<body>', '<script src="bah-data.js">');
+  let markup = between(html, '<body>', '<script src="bah-data.js">');
+  // No title banner on the website: the host page supplies its own logo, title
+  // and intro (Sarah S., Dec 1 2026). The standalone page keeps it.
+  const header = /<header>[\s\S]*?<\/header>\s*/g;
+  const nHeader = (markup.match(header) || []).length;
+  if (nHeader !== 1) throw new Error('build-embed: expected 1 <header>, found ' + nHeader);
+  markup = markup.replace(header, '');
 
   const start = html.indexOf('<script>', html.indexOf('<script src="zip-data.js">'));
   let app = html.slice(start + '<script>'.length, html.lastIndexOf('</script>'));

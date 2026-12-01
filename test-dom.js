@@ -668,6 +668,9 @@ function directEmbed() {
 
   const { hw, hd, sr, errs } = mount(HUB);
   ok('calculator mounts in a shadow root', !!sr && !!sr.getElementById('grade'));
+  ok('no title banner in the embed (host page has its own)',
+     !sr.querySelector('header') && !sr.querySelector('h1') && !sr.querySelector('.brandname'));
+  ok('the embed keeps the disclaimer', /Estimate only/.test(sr.querySelector('.disclaimer').textContent));
   eq('no script errors on the host page', errs.join(' | '), '');
   eq("host's own #grade is untouched", hd.getElementById('grade').value, 'HOST');
   eq("host's own #results is untouched", hd.getElementById('results').textContent, 'host results');
