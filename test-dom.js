@@ -670,6 +670,8 @@ function directEmbed() {
   ok('calculator mounts in a shadow root', !!sr && !!sr.getElementById('grade'));
   ok('no title banner in the embed (host page has its own)',
      !sr.querySelector('header') && !sr.querySelector('h1') && !sr.querySelector('.brandname'));
+  ok('no scope note in the embed (host page says it)',
+     !sr.querySelector('.scope') && !/weekend drill/.test(sr.textContent));
   ok('the embed keeps the disclaimer', /Estimate only/.test(sr.querySelector('.disclaimer').textContent));
   eq('no script errors on the host page', errs.join(' | '), '');
   eq("host's own #grade is untouched", hd.getElementById('grade').value, 'HOST');

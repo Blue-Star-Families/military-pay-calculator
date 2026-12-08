@@ -13,7 +13,8 @@
  * with ours. Inside a shadow root neither leaks either way. Inherited
  * properties still come through, so the calculator takes the site's font.
  *
- * The title banner (<header>) is left out: the host page has its own.
+ * The title banner (<header>) and the scope note are left out: the host page
+ * has its own.
  *
  * Host page (see embed-direct-snippet.html):
  *   <div id="bsf-pay-calculator"></div>
@@ -61,6 +62,12 @@ function buildEmbed(html) {
   const nHeader = (markup.match(header) || []).length;
   if (nHeader !== 1) throw new Error('build-embed: expected 1 <header>, found ' + nHeader);
   markup = markup.replace(header, '');
+  // Nor the scope note (active duty / Title 10, no drill pay): the host page
+  // says it in its own copy (Brittany, Dec 8 2026). The standalone page keeps it.
+  const scope = /<p class="scope">[\s\S]*?<\/p>\s*/g;
+  const nScope = (markup.match(scope) || []).length;
+  if (nScope !== 1) throw new Error('build-embed: expected 1 scope note, found ' + nScope);
+  markup = markup.replace(scope, '');
 
   const start = html.indexOf('<script>', html.indexOf('<script src="zip-data.js">'));
   let app = html.slice(start + '<script>'.length, html.lastIndexOf('</script>'));
